@@ -1,0 +1,97 @@
+# When Do OLS and Seemingly Unrelated Regressions Coincide or Diverge? A Verified Literature Review
+
+## 1. Origins and the "Residual as Proxy" Mechanism
+
+Arnold Zellner (1962) introduced seemingly unrelated regressions (SUR) for systems of linear equations that look separate on the surface—each equation has its own dependent variable and its own regressors—but whose error terms are correlated across equations at the same observation. Using annual corporate investment data from Yehuda Grunfeld for General Electric and Westinghouse over 1935–1954 ($T = 20$), Zellner (1962) showed that stacking the two investment equations and applying generalized least squares (GLS) with an estimated cross-equation error covariance matrix reduces standard errors compared with estimating each firm's equation separately by ordinary least squares (OLS). Because the true error covariance matrix $\Sigma$ is unknown, Zellner's practical procedure is feasible generalized least squares (FGLS): run OLS equation by equation, compute the sample covariance matrix $\hat{\Sigma}$ of the OLS residuals, and apply GLS using $\hat{\Sigma}$.
+
+Zellner and Huang (1962) analyzed the asymptotic efficiency gain of SUR over OLS and showed that the gain grows with two quantities: the correlation between the error terms across equations, and the *lack* of correlation between the regressors across equations. Zellner (1963) followed with exact finite-sample results for a two-equation system with orthogonal regressors, establishing that two-stage FGLS can beat OLS in small samples when error correlation is strong enough, though the gain shrinks when $\Sigma$ must be estimated from few observations.
+
+Lester Telser (1964) provided the clearest intuition for *how* SUR works. In a two-equation system, the GLS estimate for equation 1 can be obtained by adding the residual from equation 2 as an extra regressor in equation 1, and iterating between equations using a Gauss-Seidel scheme. Because the two equations' errors move together, the residual from equation 2 acts as a noisy proxy for the unobserved shock in equation 1. Controlling for that proxy absorbs part of equation 1's error variance and sharpens the slope estimates—*provided* the proxy is not already orthogonal to equation 1's regressors. Telser (1964) showed that his iterative estimator shares the same asymptotic distribution as Zellner's GLS estimator.
+
+---
+
+## 2. Exact Equivalence Conditions: When SUR Collapses to OLS
+
+Two textbook sufficient conditions make SUR algebraically identical to equation-by-equation OLS (Zellner, 1962; Greene, 2018; Wooldridge, 2010):
+
+1. **Uncorrelated errors ($\Sigma$ is diagonal):** If shocks across equations are unrelated, the residual from equation 2 carries no information about the error in equation 1, so the GLS weighting matrix reduces to a scalar multiple of the identity within each equation.
+2. **Identical regressors ($X_1 = X_2 = \dots = X_M$):** If every equation shares the exact same explanatory variables on the same sample, the residual from equation 2 is by construction orthogonal to every column of $X_1$. Adding it as a proxy in Telser's (1964) representation cannot move any slope estimate in equation 1. Both point estimates and standard errors coincide with equation-by-equation OLS.
+
+William Kruskal (1968) gave the general geometric necessary and sufficient condition for OLS and GLS to coincide in any linear model $y = X\beta + u$ with error covariance $\Omega$: the column space $\mathcal{M}$ of $X$ must be invariant under $\Omega$ (that is, $\Omega \mathcal{M} \subseteq \mathcal{M}$). Applying this general linear-model framework to the block-diagonal SUR design matrix $X = \text{diag}(X_1, \dots, X_M)$ and error covariance $\Omega = \Sigma \otimes I_T$, Dwivedi and Srivastava (1978) derived the necessary and sufficient conditions for OLS to be identical to GLS (and thus best linear unbiased) in a SUR system, expressed via the orthogonality condition $X' \Omega^{-1} (I - P_X) = 0$, where $P_X = X(X'X)^{-1}X'$. Identical regressors and diagonal $\Sigma$ are special cases of this invariance condition.
+
+**Nested (subset) regressors—which equation stays at OLS?** Nagesh Revankar (1974) analyzed a two-equation SUR system where the regressors of one equation form a proper subset of the regressors of the other: $X_1 = [X_2 \mid L_2]$, so $X_2 \subset X_1$. Revankar (1974) proved a sharp asymmetry:
+
+- The **subset equation** (the equation with the *smaller* regressor set, $X_2$) has a SUR estimator **identically equal to single-equation OLS** ($\hat{\beta}_2^{\text{SUR}} = \hat{\beta}_2^{\text{OLS}}$), with zero asymptotic or finite-sample efficiency gain.
+- The **superset equation** (the equation with the *larger* regressor set, $X_1$) **changes and gains efficiency** relative to OLS whenever $\sigma_{12} \neq 0$.
+
+Telser's (1964) proxy mechanism explains why immediately. The OLS residual $\hat{u}_1$ from the larger equation is orthogonal to all columns of $X_1$, and therefore automatically orthogonal to the subset $X_2$; adding $\hat{u}_1$ to equation 2 leaves $\hat{\beta}_2$ untouched. By contrast, the OLS residual $\hat{u}_2$ from the smaller equation is orthogonal only to $X_2$, not to the extra regressors $L_2$; adding $\hat{u}_2$ to equation 1 adjusts the coefficients in equation 1 and reduces their variance.
+
+---
+
+## 3. Finite-Sample Properties of Feasible SUR and Iteration
+
+Because $\Sigma$ is estimated from first-stage OLS residuals, feasible SUR is a nonlinear function of the data, raising two finite-sample questions: does estimating $\Sigma$ introduce bias, and does it actually beat OLS in mean squared error when $T$ is small?
+
+Kakwani (1967) proved that two-stage feasible SUR remains **unbiased** in finite samples provided the disturbances are symmetrically distributed around zero (so that the distribution of $u$ equals that of $-u$) and the first moment of the estimator exists. Intuitively, replacing $u$ with $-u$ leaves the estimated covariance matrix $\hat{\Sigma}$ unchanged while flipping the sign of the estimation error, so the errors cancel in expectation.
+
+Unbiasedness does not guarantee lower variance than OLS, however, because estimating $\Sigma$ injects noise into the GLS weights. Kmenta and Gilbert (1968) conducted a landmark Monte Carlo study comparing five estimators—OLS, Zellner's two-stage FGLS, Zellner's iterative FGLS, Telser's iterative estimator, and maximum likelihood (ML)—in small samples. Their simulations showed that FGLS gains over OLS depend heavily on the strength of cross-equation error correlation and the sample size; when error correlation is weak and $T$ is small, the noise from estimating $\Sigma$ can wipe out the theoretical GLS advantage. Oberhofer and Kmenta (1974) subsequently proved that iterating FGLS until convergence (re-estimating $\hat{\Sigma}$ from the latest residuals and re-running GLS) yields the **maximum likelihood estimator** under multivariate normality, unifying iterative Zellner and ML estimation.
+
+Comprehensive syntheses of this finite-sample literature appear in the monograph by Srivastava and Giles (1987), the survey chapter by Fiebig (2001) in *A Companion to Theoretical Econometrics*, and the *New Palgrave Dictionary of Economics* entry by Moon and Perron (2008). Across these surveys, the consistent practical lesson is that two-stage and iterated FGLS share the same first-order asymptotic distribution, and while iteration achieves ML under normality, neither eliminates the finite-sample penalty of estimating an unconstrained $M \times M$ covariance matrix when $M$ is large relative to $T$.
+
+---
+
+## 4. Failure in Large-$N$, Small-$T$ Panels
+
+The finite-sample cost of estimating $\Sigma$ turns catastrophic when the number of equations (or cross-sectional units) $N$ approaches or exceeds the number of time periods $T$. An unconstrained $N \times N$ contemporaneous covariance matrix has $N(N+1)/2$ distinct entries; if $N \ge T$, the sample residual covariance matrix $\hat{\Sigma}$ is singular and cannot even be inverted, and even when $T$ modestly exceeds $N$, $\hat{\Sigma}$ is estimated with severe noise.
+
+Parks (1967) extended Zellner's SUR framework to time-series cross-section panels whose errors exhibit both contemporaneous cross-sectional correlation and unit-specific first-order serial correlation. For decades, comparative political economy relied on Parks's FGLS estimator on panels with $N \approx 15$–$20$ countries and $T \approx 20$–$30$ years. Beck and Katz (1995) showed in Monte Carlo simulations and empirical reanalyses that Parks's FGLS fails badly in this regime: in their words, *"the generalized least squares approach of Parks produces standard errors that lead to extreme overconfidence, often underestimating variability by 50% or more"* (Beck and Katz, 1995, p. 634). The mechanism is straightforward: the FGLS variance formula treats $\hat{\Sigma}$ as if it were the true $\Sigma$, ignoring the huge sampling variability in estimating $N(N+1)/2$ covariance parameters from $T$ periods, and overfitting $\hat{\Sigma}$ to in-sample residual quirks makes the inverse $\hat{\Sigma}^{-1}$ artificially large. Beck and Katz (1995) recommended keeping OLS point estimates (after addressing dynamics) and computing **panel-corrected standard errors (PCSEs)**, which use $\hat{\Sigma}$ only in the sandwich variance formula rather than inverting it to weight the slope estimator.
+
+Reed and Ye (2011) ran an extensive Monte Carlo comparison of panel estimators under both serial correlation and cross-sectional dependence for macro panels ($N < 100$, $T \in [10, 25]$) and highlighted a sharp trade-off: an estimator that minimizes root mean squared error of point estimates (such as FGLS when $T$ is large enough relative to $N$) often produces badly under-covered confidence intervals, whereas OLS with PCSEs protects inference at the cost of point-estimate efficiency. Moundigbaye, Rea, and Reed (2018) later issued a corrigendum and extension refining those guidelines into an explicit decision rule indexed by $N$, $T$, and whether the analyst prioritizes point estimation or hypothesis testing.
+
+---
+
+## 5. Unequal Numbers of Observations and Missing Data
+
+All equivalence results in Section 2 assume a balanced sample where every equation is observed for the exact same $T$ units. When equations have **unequal numbers of observations**—for example, one series starts earlier or has fewer missing values—the identical-regressors collapse breaks down.
+
+Schmidt (1977) formulated the SUR estimator for a two-equation system with unequal sample sizes ($T_1$ common observations plus $T_2$ extra observations on one equation) and derived GLS estimators that incorporate the extra observations rather than discarding them. Conniffe (1985) examined the exact case of *common explanatory variables* with unequal numbers of observations, and Hwang (1990) generalized the estimation theory for linear SUR systems with unequal sample sizes. The core mechanism is that even when $X_1$ and $X_2$ contain the same variables on the overlapping sample, the extra observations in the longer equation refine the estimate of that equation's parameters and, through the cross-equation error covariance $\Sigma$, transmit information back to the shorter equation. Consequently, OLS on each equation's available data is no longer equivalent to GLS or ML, and joint estimation yields genuine efficiency gains.
+
+From a general statistical standpoint, valid likelihood-based estimation of an unbalanced SUR system requires that the missingness mechanism be **missing at random (MAR)** in the sense of Rubin (1976): conditional on the observed data (regressors and observed outcomes in other equations), the probability that an outcome is missing does not depend on the unobserved outcome itself. Under MAR and multivariate normality, full-information maximum likelihood (ML) is consistent and asymptotically efficient, whereas listwise deletion (dropping incomplete observations to restore a balanced sample) sacrifices efficiency and can even bias estimates if missingness depends on observed outcomes in other equations.
+
+---
+
+## 6. Misspecification Propagation and the Hausman Test
+
+A decisive practical reason to hesitate before switching from OLS to SUR is **misspecification propagation**. Wooldridge (2010, Ch. 7) states the exact orthogonality requirement: equation-by-equation OLS is consistent for equation $g$ as long as equation $g$'s own regressors are uncorrelated with its own error ($E[x_g' u_g] = 0$). By contrast, SUR (FGLS) uses all equations' residuals to weight every equation, so consistency of SUR for equation $g$ requires **cross-equation orthogonality**: $E[x_g' u_h] = 0$ for *all* pairs $(g, h)$. If equation $h$ suffers from an omitted variable, measurement error, or endogeneity that correlates with $x_g$, then OLS leaves equation $g$ consistent while SUR transmits the bias from equation $h$ into equation $g$.
+
+The same efficiency-versus-robustness trade-off governs simultaneous equations systems: three-stage least squares (3SLS), introduced by Zellner and Theil (1962), combines two-stage least squares (2SLS) with SUR weighting across equations. Under correct specification of the entire system, 3SLS is asymptotically more efficient than equation-by-equation 2SLS; if a single exclusion restriction or functional form is misspecified in one equation, 2SLS confines the inconsistency locally whereas 3SLS propagates it across every equation in the system (Wooldridge, 2010; Greene, 2018).
+
+Hausman (1978) turned this exact asymmetry into a specification test. Whenever one estimator (here, equation-by-equation OLS) is consistent under both the null and the alternative, while a second estimator (SUR/FGLS) is asymptotically efficient under the null (cross-equation exogeneity and correct specification) but inconsistent under the alternative, the difference $\hat{\beta}_{\text{OLS}} - \hat{\beta}_{\text{SUR}}$ has an asymptotic variance equal to $\text{Var}(\hat{\beta}_{\text{OLS}}) - \text{Var}(\hat{\beta}_{\text{SUR}})$ under the null. A statistically significant divergence between OLS and SUR therefore signals specification error somewhere in the system rather than a mere efficiency improvement.
+
+---
+
+## 7. Cross-Equation Restrictions, Singular Demand Systems, and Joint Tests
+
+Even when every equation has **identical regressors**, two situations make system estimation or joint covariance estimation indispensable:
+
+1. **Cross-equation parameter restrictions (demand systems):** In consumer demand systems—such as the Almost Ideal Demand System (AIDS) of Deaton and Muellbauer (1980)—every budget-share equation shares the same regressors (log prices and log real expenditure). Unconstrained SUR would collapse to OLS. However, economic theory imposes cross-equation **Slutsky symmetry** ($\gamma_{ij} = \gamma_{ji}$) and homogeneity restrictions, which break the OLS equivalence and require joint estimation. Moreover, because budget shares sum identically to one at every observation, the error terms across the $M$ equations sum to zero, making the $M \times M$ covariance matrix $\Sigma$ singular. Barten (1969) proved that one equation can be dropped and the remaining $M - 1$ equations estimated by maximum likelihood, and that the resulting ML estimates are **invariant** to which equation is omitted (whereas non-iterated two-stage FGLS is not invariant unless iterated to convergence, per Oberhofer and Kmenta, 1974).
+2. **Joint hypothesis tests across equations (asset pricing):** In empirical finance, testing a $K$-factor linear asset pricing model across $N$ test portfolios regresses each portfolio's excess return on the exact same $K$ common factor returns plus an intercept $\alpha_i$. Because the regressors are identical, the point estimates of $\alpha_i$ and $\beta_i$ from SUR are identically OLS. Yet testing the joint null $H_0: \alpha_1 = \dots = \alpha_N = 0$ still requires the full $N \times N$ residual covariance matrix $\hat{\Sigma}$. Gibbons, Ross, and Shanken (1989) derived the exact finite-sample $F$-statistic (the GRS test), showing how cross-equation residual correlation enters the quadratic form $\hat{\alpha}' \hat{\Sigma}^{-1} \hat{\alpha}$ and why finite-sample $F(N, T - N - K)$ critical values avoid the severe over-rejection of asymptotic $\chi^2_N$ Wald tests when $N$ is large relative to $T$.
+
+---
+
+## 8. Applied Guidance for Multiple Outcomes in RCTs and Applied Micro
+
+In randomized controlled trials (RCTs) and applied microeconomics, researchers routinely estimate treatment effects on multiple outcomes $y_1, \dots, y_M$ using the same treatment indicator and baseline covariates. In this setting, the regressors are identical across equations (unless each equation includes a different outcome-specific baseline control $y_{m0}$, in which case regressors differ and SUR diverges from OLS).
+
+When regressors are identical and the sample is balanced, running Stata's `sureg` produces the **exact same point estimates and homoskedastic standard errors** as separate OLS regressions (`regress`), offering zero efficiency gain (Greene, 2018; Wooldridge, 2010). The legitimate reason to combine equations in an RCT with identical regressors is **joint inference**—testing whether treatment effects are jointly zero across outcomes, testing equality of effects across outcomes, or computing the variance of a standardized summary index as in Kling, Liebman, and Katz (2007).
+
+For that purpose, applied microeconomists generally prefer **seemingly unrelated estimation** (`suest` in Stata), built on the stacked cluster-adjusted sandwich estimator introduced by Weesie (1999), over classical `sureg`. Both `sureg` and `suest` preserve OLS point estimates when regressors are identical, but `suest` computes a joint heteroskedasticity- and cluster-robust variance-covariance matrix across equations, handles different sample sizes without dropping observations from all equations, and extends seamlessly to nonlinear models (such as combining OLS with logit or probit). Classical `sureg`, by contrast, assumes homoskedastic errors and listwise-deletes any observation missing a single outcome, sacrificing both robustness and sample size when regressors are already identical.
+
+---
+
+## Verification Notes
+
+1. **Exact numerical SE reductions in Zellner (1962):** Verified that Zellner (1962) applied SUR to Grunfeld's 1935–1954 General Electric and Westinghouse investment data and obtained smaller standard errors than OLS; our own [`scripts/grunfeld_cases.py`](../scripts/grunfeld_cases.py) reproduces the exact numbers on the same dataset.
+2. **Exact Monte Carlo crossover thresholds in Kmenta and Gilbert (1968):** Verified the five estimators compared and their small-sample focus; exact $\rho$ and $T$ crossover tables were not re-checked from the printed pages.
+3. **Standalone peer-reviewed RCT methods note on `sureg` with identical regressors:** The equivalence is established in Greene (2018), Wooldridge (2010), and Stata documentation alongside Weesie (1999); no standalone journal methods note solely warning RCT researchers about `sureg` collapsing to OLS was found.
+4. **Citations without Crossref DOIs:** Deaton and Muellbauer (1980) uses its verified JSTOR stable URL; Weesie (1999) uses its *Stata Technical Bulletin* volume and page range.
