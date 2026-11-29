@@ -1,21 +1,15 @@
 # When OLS and SUR Disagree
 
-*Revised version of the [May 2024 Gojiberries post](https://www.gojiberries.io/when-ols-and-sur-disagree/),
-grounded in Zellner's (1962) Grunfeld data ([`scripts/grunfeld_cases.py`](../scripts/grunfeld_cases.py))
-and published replications ([`cases/README.md`](../cases/README.md),
-[`cases/text_claims.md`](../cases/text_claims.md)).*
-
 Seemingly unrelated regressions (SUR) estimates several linear equations
-together rather than one at a time by ordinary least squares (OLS). The idea is
-simple. Suppose you model investment at General Electric and Westinghouse over
-the same 20 years. Each firm has its own equation, but common economic shocks
-hit both firms in the same year, so their regression errors move together. The
-residual from Westinghouse's equation is a noisy measurement of the shock
-hitting General Electric, and vice versa. SUR estimates the covariance of those
-errors across equations and uses it to reweight the stacked system by
-generalized least squares (GLS). In effect, each equation borrows the other
-equations' residuals as proxies to soak up part of its own unexplained noise
-(Telser 1964).
+together rather than one at a time by ordinary least squares (OLS). Suppose you
+model investment at General Electric and Westinghouse over the same 20 years.
+Each firm has its own equation, but common economic shocks hit both firms in
+the same year, so their regression errors move together. The residual from
+Westinghouse's equation is a noisy measurement of the shock hitting General
+Electric, and vice versa. SUR estimates the covariance of those errors across
+equations and uses it to reweight the stacked system by generalized least
+squares (GLS). In effect, each equation borrows the other equations' residuals
+as proxies to soak up part of its own unexplained noise (Telser 1964).
 
 That mechanism tells you immediately when OLS and SUR have to agree. If the
 errors across equations are uncorrelated, the other equations' residuals carry
@@ -25,26 +19,26 @@ on the exact same observations. In that case, the OLS residuals from equation 2
 are orthogonal by construction to every regressor in equation 1, so adding them
 cannot move a single slope or shrink a single standard error.
 
-People routinely misstate this second result as "same coefficients, smaller
+People often misstate this second result as "same coefficients, smaller
 standard errors." It is not true: both the coefficients and the standard errors
-are identical. In the Grunfeld data, putting both firms' market value and
-capital stock into both equations produces OLS and SUR estimates and standard
-errors that match to four decimal places. When software reports slightly
-smaller SUR standard errors in this setting, the cause is almost always a
-degrees-of-freedom convention. Stata's `sureg` divides residual sums of squares
-by $N$ rather than $N - k$ unless you pass `dfk`, and it uses normal $z$
-critical values unless you pass `small`. That bookkeeping matters in real
-papers. In Philips, Rutherford, and Whitten's (2016) US federal budget system
-($N = 48$, $k = 16$ per equation), omitting `dfk` and `small` shrinks every
-standard error by $\sqrt{32/48} = 0.817$, or 18.4 percent. Out of 60 published
-slopes, 20 are significant at the 5 percent level under Stata's defaults, but
-only 13 remain significant under `sureg, dfk small`, the exact same count as
-OLS. Five of the seven slopes that flip are common covariates where SUR itself
-adds at most 0.2 percent in true precision.
+are identical. In Zellner's (1962) Grunfeld investment data, putting both
+firms' market value and capital stock into both equations produces OLS and SUR
+estimates and standard errors that match to four decimal places. When software
+reports slightly smaller SUR standard errors in this setting, the cause is
+almost always a degrees-of-freedom convention. Stata's `sureg` divides residual
+sums of squares by $N$ rather than $N - k$ unless you pass `dfk`, and it uses
+normal $z$ critical values unless you pass `small`. That bookkeeping matters in
+published work. In Philips, Rutherford, and Whitten's (2016) US federal budget
+system ($N = 48$, $k = 16$ per equation), omitting `dfk` and `small` shrinks
+every standard error by $\sqrt{32/48} = 0.817$, or 18.4 percent. Out of 60
+published slopes, 20 are significant at the 5 percent level under Stata's
+defaults, whereas only 13 remain significant under `sureg, dfk small`, the exact
+same count as OLS. Five of the seven slopes that flip are common covariates
+where SUR itself adds at most 0.2 percent in true precision.
 
 A less familiar equivalence holds when one equation's regressors are a subset
-of another's. Suppose the demand equation includes an extra variable $x_3$ that
-the supply equation omits. The residuals from demand are orthogonal to all of
+of another's. Suppose a demand equation includes an extra variable $x_3$ that a
+supply equation omits. The residuals from demand are orthogonal to all of
 demand's regressors, which means they are also orthogonal to supply's smaller
 set. As a result, SUR leaves the smaller equation at its exact OLS estimates
 and standard errors, and only the larger equation moves (Revankar 1974). In the
@@ -53,7 +47,7 @@ Electric with its own two keeps General Electric's coefficients and standard
 errors unchanged, while Westinghouse's coefficients shift and its standard
 errors drop by roughly 40 percent.
 
-## When OLS and SUR rightly disagree
+### When OLS and SUR rightly disagree
 
 When equations have different regressors on a common sample and their errors
 are correlated, SUR uses cross-equation information that OLS ignores. In
@@ -78,11 +72,11 @@ gap. In a demand system such as the Almost Ideal Demand System (Deaton and
 Muellbauer 1980), every budget-share equation has the same price and
 expenditure regressors, so unrestricted SUR collapses to OLS. Imposing Slutsky
 symmetry or homogeneity across equations is what makes the system estimator
-differ. (In asset pricing tests such as Gibbons, Ross, and Shanken 1989, the
+differ. In asset pricing tests such as Gibbons, Ross, and Shanken (1989), the
 regressors are also identical and the point estimates stay equal to OLS; the
-system covariance enters only in the joint test across assets.)
+system covariance enters only in the joint test across assets.
 
-## When a gap signals a problem
+### When a gap signals a problem
 
 In practice, OLS and SUR often diverge for reasons that have nothing to do with
 efficiency.
@@ -121,9 +115,10 @@ that equation, while SUR transmits it across the system through the estimated
 error covariance. Dropping capital from General Electric's equation in the
 Grunfeld data leaves Westinghouse's OLS estimates untouched, but Westinghouse's
 SUR capital coefficient falls from 0.064 to 0.025 even though nothing in
-Westinghouse's equation changed. System estimation trades robustness for
-efficiency, just as three-stage least squares does relative to two-stage least
-squares.
+Westinghouse's equation changed. Because both OLS and SUR are consistent when
+the system is correctly specified, a shift in coefficients that is large
+relative to sampling error is evidence of misspecification somewhere in the
+system (Hausman 1978), not a gain in precision.
 
 A third failure appears when the number of equations $N$ is large relative to
 the number of time periods $T$. An unrestricted $N \times N$ error covariance
@@ -143,15 +138,3 @@ correlated panel FGLS for 29 banks over 11 years, yet their printed GLS
 coefficients match OLS to all three digits and their standard errors equal OLS
 times $\sqrt{314/319}$, showing that the estimation silently fell back to
 pooled OLS.
-
-All of this points to a simple diagnostic whenever OLS and SUR disagree. First
-check whether they were allowed to disagree at all: if every equation shares
-the same regressors and there are no cross-equation restrictions, any shift in
-coefficients comes from a different sample or different controls, and any
-difference in standard errors comes from degrees-of-freedom or robust-variance
-conventions. If the regressors genuinely differ, both OLS and SUR are
-consistent when the system is correctly specified, so a gap that is large
-relative to sampling error is evidence of misspecification somewhere in the
-system (Hausman 1978) rather than a gain in precision. And before trusting
-smaller SUR standard errors, check how many time periods are supporting the
-estimated covariance matrix.
