@@ -2,6 +2,7 @@
 __pycache__/
 .DS_Store
 cases/_work/
+lit/*.pdf
 ms/*.aux
 ms/*.bbl
 ms/*.blg
