@@ -407,10 +407,11 @@ def write_assumptions_table(magni_diag: dict) -> None:
         r"Both MCAR \& exogeneity fail \\",
         r"\addlinespace[4pt]",
         r"\raggedright\citet{ryan2017no} (\textit{AJPS}) & "
-        r"\raggedright 1 of 413 dropped (0.2\%) & "
-        r"\raggedright Not rejected (20 issue slopes): "
-        r"$\chi^2_{20}=18.18$, $p=0.576$ & "
-        r"Passes both checks \\",
+        r"\raggedright MTurk~A: 1/413 (0.2\%); SSI: 37/640 (5.8\%) & "
+        r"\raggedright MTurk~A passes ($p=0.576$); SSI ($N=603$): "
+        r"SS \texttt{smor} $-0.014 \to -0.072$ ($z_{\mathrm{boot}}=3.44$, "
+        r"$\chi^2_{20}=31.2$, $p=0.053$) & "
+        r"Clean on MTurk~A; SSI shifts $\hat{\beta}$ \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
