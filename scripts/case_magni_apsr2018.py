@@ -14,6 +14,7 @@ from urllib.request import urlretrieve
 
 import numpy as np
 import pandas as pd
+import pyreadstat
 import statsmodels.api as sm
 from linearmodels.system import SUR
 
@@ -27,7 +28,9 @@ def load_data() -> pd.DataFrame:
     if not DATA_PATH.exists():
         WORK.mkdir(parents=True, exist_ok=True)
         urlretrieve(DATA_URL, DATA_PATH)
-    return pd.read_stata(DATA_PATH, convert_categoricals=False)
+    # Dataverse file is Stata format 110 (written by R), which pandas rejects.
+    df, _ = pyreadstat.read_dta(str(DATA_PATH))
+    return df
 
 
 def main() -> None:

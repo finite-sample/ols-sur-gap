@@ -45,8 +45,8 @@ def compare(name, ge_cols, wh_cols):
             "WH": {"dependent": wh.invest, "exog": X(*wh_cols)},
         }
     )
-    ols = mod.fit(method="ols", cov_type="unadjusted")
-    sur = mod.fit(method="gls", cov_type="unadjusted", iterate=False)
+    ols = mod.fit(method="ols", cov_type="unadjusted", debiased=True)
+    sur = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=True)
     out = pd.DataFrame(
         {
             "b_ols": ols.params,
@@ -69,8 +69,9 @@ def hand_fgls(ge_cols, wh_cols):
         [yi - xi @ np.linalg.lstsq(xi, yi, rcond=None)[0] for yi, xi in zip(y, xs)]
     )
     n = len(e)
-    sigma = e.T @ e / n
     k1, k2 = xs[0].shape[1], xs[1].shape[1]
+    denom = np.sqrt(np.outer([n - k1, n - k2], [n - k1, n - k2]))
+    sigma = (e.T @ e) / denom
     xb = np.zeros((2 * n, k1 + k2))
     xb[:n, :k1], xb[n:, k1:] = xs
     w = np.kron(np.linalg.inv(sigma), np.eye(n))

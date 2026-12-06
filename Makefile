@@ -1,7 +1,13 @@
-.PHONY: analysis lint test ci ci-docker
+.PHONY: analysis exhibits paper lint test ci ci-docker
 
 analysis:
 	uv run python scripts/grunfeld_cases.py
+
+exhibits: analysis
+	uv run python scripts/make_exhibits.py
+
+paper: exhibits
+	cd ms && latexmk -xelatex -interaction=nonstopmode ols_sur_gap.tex
 
 lint:
 	uv run black --check scripts
@@ -11,5 +17,5 @@ lint:
 ci: lint analysis
 
 ci-docker:
-	docker run --rm -v "$(CURDIR)":/repo -w /repo python:3.12 \
+	docker run --rm -v "$(CURDIR)":/repo -w /repo python:3.14 \
 		sh -c "pip install -q uv && uv sync --frozen && make ci"

@@ -62,8 +62,13 @@ def main() -> None:
     mod = SUR(eqs)
     ols = mod.fit(method="ols", cov_type="unadjusted", debiased=True)
     sur = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=True)
+    sur_it = mod.fit(method="gls", cov_type="unadjusted", iterate=True, debiased=True)
     print("\nResidual correlation matrix:")
     print(sur.resids.corr().round(3).to_string())
+    print(
+        f"Max |b_sur_iterated - b_sur_2step| = "
+        f"{(sur_it.params - sur.params).abs().max():.6f}"
+    )
 
     smor_idx = [f"{iss}_smor{iss}" for iss in issues]
     comp = pd.DataFrame(

@@ -2,3 +2,12 @@
 __pycache__/
 .DS_Store
 cases/_work/
+ms/*.aux
+ms/*.bbl
+ms/*.blg
+ms/*.fdb_latexmk
+ms/*.fls
+ms/*.log
+ms/*.out
+ms/*.toc
+ms/*.xdv

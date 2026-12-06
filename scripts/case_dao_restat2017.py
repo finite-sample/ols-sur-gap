@@ -9,7 +9,7 @@ Checks:
   2. Rep_Tables.do Table 2 RFIV overidentification system: adds `dtdmigrate_new`
      with different regressors (year FEs, lagged migration), causing listwise
      deletion of 51 state-years (1071 -> 1020) and shifting the migration
-     impact coefficient by 57% (0.0318 -> 0.0136).
+     impact coefficient by -58% (0.0318 -> 0.0134).
 """
 
 from pathlib import Path
@@ -146,6 +146,8 @@ def main() -> None:
             "se_ratio": (sur2.std_errors / ols2.std_errors)[keys],
         }
     )
+    print("\nTable 2 residual correlation matrix:")
+    print(sur2.resids.corr().round(3).to_string())
     print("\nImpact of imix2_i (debiased SEs):")
     print(comp.round(4).to_string())
 

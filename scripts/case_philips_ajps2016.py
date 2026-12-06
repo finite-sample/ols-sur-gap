@@ -13,6 +13,7 @@ from urllib.request import urlretrieve
 
 import numpy as np
 import pandas as pd
+import pyreadstat
 import statsmodels.api as sm
 from linearmodels.system import SUR
 from scipy import stats
@@ -33,7 +34,14 @@ def fetch(path: Path, url: str) -> pd.DataFrame:
 
 
 def run_uk() -> None:
-    df = fetch(UK_PATH, UK_URL).reset_index(drop=True)
+    if not UK_PATH.exists():
+        WORK.mkdir(parents=True, exist_ok=True)
+        urlretrieve(UK_URL, UK_PATH)
+    # Reindex on Stata monthly date `ts` so two missing months (2005-05, 2006-09)
+    # break D./L. operators exactly as Stata's tsset does (N=68, Table S5).
+    df, _ = pyreadstat.read_dta(str(UK_PATH))
+    df["ts"] = df["ts"].astype(int)
+    df = df.set_index("ts").reindex(range(df["ts"].min(), df["ts"].max() + 1))
     vars_dl = [
         "Con_Lab",
         "lDM_Lab",
@@ -154,6 +162,13 @@ def run_us() -> None:
     flips = slopes.loc[(slopes["p_sur_N_z"] < 0.05) & (slopes["p_sur_dfk_t"] >= 0.05)]
     print("\nSlopes significant at 5% ONLY under divisor-N / z-test:")
     print(flips.round(4).to_string())
+    common_idx = [f"{y}_{x}" for y in ys for x in common_x]
+    c_ratios = tab.loc[common_idx, "ratio_dfk"]
+    print(
+        f"\nCommon-covariate debiased SE ratios (N={len(c_ratios)}): "
+        f"min={c_ratios.min():.4f}, median={c_ratios.median():.4f}, "
+        f"max={c_ratios.max():.4f} ({(c_ratios < 0.995).sum()} with ratio < 0.995)"
+    )
 
 
 if __name__ == "__main__":

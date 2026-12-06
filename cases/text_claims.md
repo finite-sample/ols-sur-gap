@@ -15,7 +15,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 | 3 | Memmott (2025), *PLOS ONE* | Health / Urban Policy | False OVB claim + undisclosed sample difference | Claims SUR with identical RHS tests whether "common unobserved factors" bias OLS; S2 Table silently drops 221 obs. via listwise deletion ($N=10{,}326$ vs. $10{,}547$), explaining small coefficient shifts. | High |
 | 4 | Ţarcă, Țarcă, & Moscalu (2024), *Healthcare* | Health Economics | Parks / panel SUR overconfidence ($T/N = 1.62$) | Estimates 91 covariance parameters ($N=13$) from $T=21$ periods via EViews Panel EGLS Cross-section SUR; SEs collapse 2.0×–5.8× vs. FE OLS (Tables 6 vs. 8) and $t$-stats jump to 14.6–18.9. | High |
 | 5 | Wu, Nguyen, & Nguyen (2022), *Heliyon* | Banking / Finance | Impossible `xtgls, panels(correlated)` ($N > T$) + silent collapse to pooled OLS | Specifies Stata `xtgls, panels(correlated)` for $N=29$ banks, $T=11$ years (singular $\hat{\Sigma}$); Tables 4–5 GLS coefs match OLS to 3 sig. figs. and every GLS SE $= \text{OLS SE} \times \sqrt{314/319} = 0.9921$. | High |
-| 6 | Rahman, Rana, & Khanam (2022), *PLOS ONE* | Env. / Health Econ. | Parks FGLS with $N > T$ + self-contradiction | Notes Beck–Katz overconfidence for FGLS when $T < N$, yet runs FGLS for $N=31$ countries, $T=18$ years in Table 5 as a robustness check for cross-sectional dependence; $z$-stats more than double vs. PCSE. | High |
+| 6 | Rahman, Rana, & Khanam (2022), *PLOS ONE* | Env. / Health Econ. | Parks FGLS with $N > T$ + self-contradiction | Notes Beck–Katz overconfidence for FGLS when $T < N$, yet runs FGLS for $N=31$ countries, $T=18$ years in Table 5 as a robustness check for cross-sectional dependence despite $\hat{\Sigma}$ being singular. | High |
 | 7 | Hasan, Politsidis, & Sharma (2021), *J. Banking & Finance* | Finance | Other: SUR misused for simultaneity + undisclosed FE omission | Claims SUR/FGLS controls for simultaneous loan-term determination by putting endogenous `AISD`, `Loan amount`, `Maturity`, `Collateral` on each other's RHS without instruments, and silently drops fixed effects (`Bank size` jumps from $-397.29$ to $-2.95$). | High |
 
 ---
@@ -49,7 +49,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 - **DOI / URL:** `https://doi.org/10.1371/journal.pone.0337456` | `https://pmc.ncbi.nlm.nih.gov/articles/PMC12680215/`
 - **Classification:** False efficiency / unnecessary SUR claim with identical regressors.
 - **Confidence:** High.
-- **Evidence PNGs:** `cases/evidence/karki_nepal_2025_p8_sur_methods.png`, `cases/evidence/karki_nepal_2025_p13_table5_sur.png` (from `cases/_work/PMC12680215.pdf`; full regressor list also verified in `cases/_work/PMC12680215_s001.docx`).
+- **Evidence PNGs:** `cases/evidence/karki_nepal_2025_p8_sur_methods.png`, `cases/evidence/karki_nepal_2025_p13_table5_sur.png` (full regressor list verified in S1 Table, `journal.pone.0337456.s001.docx`).
 
 ### Exact Quotes (Read)
 - **Methods, Section 2.3.3.2 ("Robustness", p. 8):**
@@ -71,7 +71,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 - **DOI / URL:** `https://doi.org/10.1371/journal.pone.0335790` | `https://pmc.ncbi.nlm.nih.gov/articles/PMC12574881/`
 - **Classification:** False OVB claim + undisclosed sample difference (listwise deletion).
 - **Confidence:** High.
-- **Evidence PNG:** `cases/evidence/memmott_2025_p12_sur_claim.png` (from `cases/_work/PMC12574881.pdf`; S2 Table verified directly from `cases/_work/PMC12574881_s003.docx`).
+- **Evidence PNG:** `cases/evidence/memmott_2025_p12_sur_claim.png` (S2 Table verified in `journal.pone.0335790.s003.docx`).
 
 ### Exact Quotes (Read)
 - **Results / Robustness (p. 12):**
@@ -168,7 +168,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 - **DOI / URL:** `https://doi.org/10.1371/journal.pone.0262802` | `https://pmc.ncbi.nlm.nih.gov/articles/PMC8782287/`
 - **Classification:** Parks FGLS with $N > T$ / overconfident SEs + internal text contradiction.
 - **Confidence:** High.
-- **Evidence PNGs:** `cases/evidence/rahman_2022_p6_parks_fgls_claim.png`, `cases/evidence/rahman_2022_p8_tables4_5_pcse_fgls.png` (from `cases/_work/PMC8782287.pdf`).
+- **Evidence PNGs:** `cases/evidence/rahman_2022_p6_parks_fgls_claim.png`, `cases/evidence/rahman_2022_p8_tables4_5_pcse_fgls.png`.
 
 ### Exact Quotes and Tables (Read)
 - **Sample (p. 7–8):** 31 most polluted countries ($N = 31$) over 18 years, 2000–2017 ($T = 18$, balanced panel $N \times T = 558$).
@@ -188,7 +188,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 
 ### Why It Is Inconsistent with SUR / Parks Theory
 - **Read:** The authors explicitly recognize on p. 6 that FGLS suffers from "statistical overconfidence... where the total periods are smaller than total sample countries" ($T < N$). Yet with $N = 31 > T = 18$, they still present FGLS in Table 5 as an "appropriate estimation method" to address cross-sectional dependence, heteroscedasticity, and autocorrelation.
-- **Inferred:** Parks (1967) FGLS with cross-sectional correlation is **mathematically singular** when $N = 31 > T = 18$ ($\text{rank}(\hat{\Sigma}) \le 18 < 31$). Consequently, Table 5 could not have been estimated with full cross-sectional correlation (it must have dropped `panels(correlated)` for `panels(heteroskedastic)` without disclosing this, contradicting the claim on p. 6 and p. 11 that FGLS addresses cross-sectional dependence), while still exhibiting sharply inflated $z$-statistics on `lnGDP` (`10.49` vs. `4.39`) and `lnSAN` (`9.78` vs. `4.62`).
+- **Inferred:** Parks (1967) FGLS with cross-sectional correlation is **mathematically singular** when $N = 31 > T = 18$ ($\text{rank}(\hat{\Sigma}) \le 18 < 31$). Consequently, Table 5 could not have been estimated with full cross-sectional correlation (it must have dropped `panels(correlated)` for `panels(heteroskedastic)` without disclosing this, contradicting the claim on p. 6 and p. 11 that FGLS addresses cross-sectional dependence). Meanwhile, the implied SEs move unevenly (`lnHEX` SE falls 2.16× and `lnGDP` SE falls 1.41×, while `lnSAN`'s SE is unchanged at 1.01×—its $z$-statistic doubles only because its point estimate doubles—and `lnWAT`'s FGLS SE is nearly twice its PCSE SE).
 
 ---
 
@@ -198,7 +198,7 @@ Rendered PNGs of key PDF evidence pages (150 DPI via `pdftoppm`) are stored in `
 - **DOI / URL:** `https://doi.org/10.1016/j.jbankfin.2021.106121` | `https://pmc.ncbi.nlm.nih.gov/articles/PMC8843416/` | `https://mpra.ub.uni-muenchen.de/106942/1/MPRA_paper_106942.pdf`
 - **Classification:** Other (misuse of SUR as a simultaneous-equations estimator) + undisclosed specification change (dropped fixed effects).
 - **Confidence:** High.
-- **Evidence PNGs:** `cases/evidence/hasan_2021_mpra_p24_sur_claim.png`, `cases/evidence/hasan_2021_mpra_p52_table3_ols.png`, `cases/evidence/hasan_2021_mpra_p72_tableA4_sur.png` (from `cases/_work/PMC8843416_mpra106942.pdf`; verified identical to the published JBF XML `PMC8843416`).
+- **Evidence PNGs:** `cases/evidence/hasan_2021_mpra_p24_sur_claim.png`, `cases/evidence/hasan_2021_mpra_p52_table3_ols.png`, `cases/evidence/hasan_2021_mpra_p72_tableA4_sur.png` (from MPRA Paper No. 106942; verified identical to the published JBF XML `PMC8843416`).
 
 ### Exact Quotes and Tables (Read)
 - **Main text (Section 4.2 / MPRA p. 24):**

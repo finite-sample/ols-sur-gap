@@ -1,6 +1,6 @@
 # Empirical Cases: OLS vs. SUR in Published Replication Packages
 
-Each case below is a published paper with a public Harvard Dataverse replication package downloaded to `cases/_work/` and re-estimated in Python (`linearmodels.system.SUR` and `statsmodels.api.OLS`). Each case has a standalone runnable script under `scripts/`.
+Each case below is a published paper with a public Harvard Dataverse replication package re-estimated in Python (`linearmodels.system.SUR` and `statsmodels.api.OLS`). Each case has a standalone runnable script under `scripts/`.
 
 We explicitly separate:
 - **Reproduced**: numbers computed directly from the authors' replication data and verified against their Stata logs or published tables.
@@ -97,11 +97,11 @@ We explicitly separate:
   - Proposes compositional error-correction models estimated by Stata's `sureg` (without `dfk` or `small`), where each equation has its own lagged log-ratio dependent variable $L.y_j$ plus an identical set of common covariates.
   - Table S4 in `dynamicpie_SI.pdf` (p. 19) reports the 4-equation US federal budget SUR ($N=48$, $K=16$ parameters per equation, $df=32$) with defense as baseline: `otherpie` $\hat\alpha = -0.127^{**} (0.052)$, `incstypie` $\hat\alpha = -0.164^{*} (0.065)$, `scsctypie` $\hat\alpha = -0.235^{**} (0.039)$, `interestpie` $\hat\alpha = -0.241^{**} (0.071)$.
 - **What we ran (reproduced)**:
-  - Re-estimated both the UK party support system ($N=70, K=14$) and the US federal budget system ($N=48, K=16$) under three conventions: (1) OLS (divisor $N-K$, $t_{N-K}$), (2) debiased SUR (`dfk`, divisor $N-K$, $t_{N-K}$), and (3) Stata default `sureg` (divisor $N$, normal $z$).
-  - **Verification against Table S4**: Our `SUR (divisor N)` matches all four published $\hat\alpha$ coefficients and SEs in Table S4 to 3 decimal places (`-0.1268 (0.0516)`, `-0.1637 (0.0648)`, `-0.2352 (0.0387)`, `-0.2409 (0.0714)`).
+  - Re-estimated both the UK party support system ($N=68, K=14$) and the US federal budget system ($N=48, K=16$) under three conventions: (1) OLS (divisor $N-K$, $t_{N-K}$), (2) debiased SUR (`dfk`, divisor $N-K$, $t_{N-K}$), and (3) Stata default `sureg` (divisor $N$, normal $z$).
+  - **Verification against Table S4 & Table S5**: Our `SUR (divisor N)` matches all four published US $\hat\alpha$ coefficients and SEs in Table S4 to 3 decimal places (`-0.1268 (0.0516)`, `-0.1637 (0.0648)`, `-0.2352 (0.0387)`, `-0.2409 (0.0714)`), and matches UK Table S5's sample size ($N=68$) and error-correction rates (`-0.4268`, `-0.7461`) once reindexed on monthly date `ts`.
   - **Two-application contrast**:
-    - **UK ($N=70, K=14$)**: Cross-equation residual correlation is only $\hat\rho = 0.1037$; genuine debiased SUR SE reduction is **< 0.5%** (`se_ratio_dfk` = `0.9950`–`1.0000`).
-    - **US ($N=48, K=16, df=32$)**: Cross-equation residual correlations are high (`0.440` to `0.771`). On the four equation-specific error-correction rates `L.y_j`, genuine SUR efficiency trims SEs by **16.3%–24.7%** (`se_ratio_dfk` = `0.753`–`0.837`). On the 14 common covariates per equation, genuine SUR efficiency is **0.0%–0.2%** (`se_ratio_dfk` $\approx 0.999$).
+    - **UK ($N=68, K=14$)**: Cross-equation residual correlation is only $\hat\rho = 0.0958$; genuine debiased SUR SE reduction is **< 0.5%** (`se_ratio_dfk` = `0.9957`–`1.0000`).
+    - **US ($N=48, K=16, df=32$)**: Cross-equation residual correlations are high (`0.440` to `0.771`). On the four equation-specific error-correction rates `L.y_j`, genuine SUR efficiency trims SEs by **16.3%–24.7%** (`se_ratio_dfk` = `0.753`–`0.837`). Across the 56 common-covariate slopes, the median SUR SE reduction is **0.3%** (`se_ratio_dfk = 0.997`), though covariates collinear with `L.y_j` (such as `L.aged_dr`) see drops up to **17.8%** (`0.8225`); for five of the seven slopes that flip significance, genuine SUR SE reduction is **$\le 0.2\%$** (`0.9980`–`1.0000`).
   - **Small-sample `dfk` SE deflation in Table S4**: Because `sureg` was called without `dfk` or `small`, Stata divides $\hat\Sigma$ by $N=48$ instead of $N-K=32$, shrinking **every** SE by $\sqrt{32/48} = 0.8165$ (**-18.4%**) and using normal $z$ instead of $t_{32}$. Across all 60 slope parameters in the 4 defense-baseline equations:
     - Significant at $p < 0.05$ under Stata default `sureg` ($N$, $z$, **as published**): **20 / 60**
     - Significant at $p < 0.05$ under `sureg, dfk small` ($N-K$, $t_{32}$): **13 / 60**
@@ -141,7 +141,7 @@ We explicitly separate:
 | `lp` | 1,071 | 1,020 | -0.0001 | -0.0001 | -0.0000 | 0.0202 | 0.0202 | 1.000 |
 | `dtdmigrate_new` | 1,020 | 1,020 | +0.0318 | +0.0134 | **-0.0183** | 0.0857 | 0.0800 | 0.934 |
 
-- **Classification**: **(ii)/(iii) Identical-regressor redundancy (Fig. 4) + listwise deletion and 57% cross-equation coefficient shift in Table 2 + unsupported `r`/`cl(id)` options in `sureg` replication code**.
+- **Classification**: **(ii)/(iii) Identical-regressor redundancy (Fig. 4) + listwise deletion and -58% cross-equation coefficient shift in Table 2 + unsupported `r`/`cl(id)` options in `sureg` replication code**.
 - **Confidence**: **High** for the econometric reproduction (exact data and equations); **medium** on how the authors executed the invalid `, r cl(id)` lines in Stata (inferred that they either edited the `.do` file after running or wrapped it in an older/custom environment; we did not run Stata directly).
 
 ---

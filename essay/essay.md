@@ -20,8 +20,9 @@ are orthogonal by construction to every regressor in equation 1, so adding them
 cannot move a single slope or shrink a single standard error.
 
 People often misstate this second result as "same coefficients, smaller
-standard errors." It is not true: both the coefficients and the standard errors
-are identical. In Zellner's (1962) Grunfeld investment data, putting both
+standard errors." It is not true: both the coefficients and the classical
+homoskedastic standard errors are identical under the same degrees-of-freedom
+divisor. In Zellner's (1962) Grunfeld investment data, putting both
 firms' market value and capital stock into both equations produces OLS and SUR
 estimates and standard errors that match to four decimal places. When software
 reports slightly smaller SUR standard errors in this setting, the cause is
@@ -30,7 +31,7 @@ sums of squares by $N$ rather than $N - k$ unless you pass `dfk`, and it uses
 normal $z$ critical values unless you pass `small`. That bookkeeping matters in
 published work. In Philips, Rutherford, and Whitten's (2016) US federal budget
 system ($N = 48$, $k = 16$ per equation), omitting `dfk` and `small` shrinks
-every standard error by $\sqrt{32/48} = 0.817$, or 18.4 percent. Out of 60
+every standard error by $\sqrt{32/48} = 0.816$, or 18.4 percent. Out of 60
 published slopes, 20 are significant at the 5 percent level under Stata's
 defaults, whereas only 13 remain significant under `sureg, dfk small`, the exact
 same count as OLS. Five of the seven slopes that flip are common covariates
@@ -44,8 +45,8 @@ set. As a result, SUR leaves the smaller equation at its exact OLS estimates
 and standard errors, and only the larger equation moves (Revankar 1974). In the
 Grunfeld data, giving Westinghouse all four regressors while leaving General
 Electric with its own two keeps General Electric's coefficients and standard
-errors unchanged, while Westinghouse's coefficients shift and its standard
-errors drop by roughly 40 percent.
+errors unchanged, while Westinghouse's coefficients shift and its slope standard
+errors drop by 32 to 39 percent (10 percent on the intercept).
 
 ### When OLS and SUR rightly disagree
 
@@ -64,7 +65,7 @@ estimator nonlinear in the data. Feasible SUR is consistent and asymptotically
 efficient, and it is unbiased in finite samples only under added conditions
 such as symmetric errors (Kakwani 1967). Second, the precision gains are often
 modest in small samples. With 20 years of data and an error correlation of
-0.77, the Grunfeld standard errors fall by only 5 to 8 percent, while the point
+0.77, the Grunfeld standard errors fall by only 3 to 7 percent, while the point
 estimates move much more than that.
 
 Cross-equation parameter restrictions are the other legitimate reason for a
@@ -90,7 +91,8 @@ and Dembitskyi (2024) estimate a seven-equation recursive mediation system with
 precision (within $3 \times 10^{-14}$), because every mediator's residual lies
 in the column space of the outcome equation's regressors. Yet listwise deletion
 on a missing income variable drops 6.5 to 7.9 percent of respondents, shifting
-the age coefficient on civic pride by 47 percent ($-0.063$ to $-0.033$). Magni
+the civic-pride coefficient in the age mediator equation by 47 percent ($-0.063$
+to $-0.033$). Magni
 and Reynolds (2018) show a similar pattern in a four-party British election
 model: the Green Party did not field candidates in 31 of 532 English
 constituencies, so `sureg` drops those 31 seats from all four equations. Half
@@ -99,12 +101,14 @@ OLS ($-0.052$) and SUR ($-0.024$) comes from dropping those 31 constituencies
 rather than from GLS reweighting.
 
 Aligning the samples by dropping incomplete rows is not always the right fix,
-either. If missingness in one outcome depends on the observed value of another
-outcome (missing at random), complete-case OLS on the shorter equation is
-biased because it selects on a correlated outcome. A full-information
-maximum-likelihood SUR that keeps all available observations can remain
-consistent in that case (Schmidt 1977; Conniffe 1985), whereas listwise
-deletion throws that information away.
+either. Even when missingness is exogenous (missing completely at random),
+unbalanced SUR can gain efficiency from the extra observations (Schmidt 1977;
+Conniffe 1985). Worse, if missingness in one outcome depends on the observed
+value of another outcome (missing at random), complete-case OLS is biased in
+both equations because listwise deletion selects on a correlated outcome. A
+full-information maximum-likelihood SUR that keeps all available observations
+can remain consistent in that case (Rubin 1976), whereas listwise deletion
+throws that information away.
 
 A second source of trouble is misspecification. Equation-by-equation OLS is
 consistent for equation 1 as long as equation 1's regressors are uncorrelated
@@ -114,10 +118,11 @@ relevant variable or uses the wrong functional form, OLS keeps the bias inside
 that equation, while SUR transmits it across the system through the estimated
 error covariance. Dropping capital from General Electric's equation in the
 Grunfeld data leaves Westinghouse's OLS estimates untouched, but Westinghouse's
-SUR capital coefficient falls from 0.064 to 0.025 even though nothing in
+SUR capital coefficient falls from 0.064 to 0.023 even though nothing in
 Westinghouse's equation changed. Because both OLS and SUR are consistent when
 the system is correctly specified, a shift in coefficients that is large
-relative to sampling error is evidence of misspecification somewhere in the
+relative to sampling error—tested with a robust or bootstrap Hausman test when
+errors may be heteroskedastic—is evidence of misspecification somewhere in the
 system (Hausman 1978), not a gain in precision.
 
 A third failure appears when the number of equations $N$ is large relative to

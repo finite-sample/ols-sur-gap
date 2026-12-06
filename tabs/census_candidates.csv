@@ -1,0 +1,28 @@
+journal,year,title,article_doi,dataverse_doi,sources
+AJPS,2015,Conspiracy Endorsement as Motivated Reasoning: The Moderating Roles of Political Knowledge and Trust,10.1111/ajps.12234,,ft:sur_pl; ft:sur_sg
+AJPS,2015,Dynamic Pie: A Strategy for Modeling Trade‐Offs in Compositional Variables over Time,10.1111/ajps.12204,,cite:tomz2002; cite:zellner1962
+AJPS,2017,Have Your Cake and Eat It Too? Cointegration and Dynamic Inference from Autoregressive Distributed Lag Models,10.1111/ajps.12318,,cite:philips2016
+AJPS,2021,Positive Spillovers from Negative Campaigning,10.1111/ajps.12610,,ft:sur_pl; ft:sur_sg
+AJPS,2021,UN Peacekeeping and Households' Well‐Being in Civil Wars,10.1111/ajps.12644,,ft:sur_pl; ft:sur_sg
+AJPS,2025,"Partisan sorting, fatalism, and Supreme Court legitimacy",10.1111/ajps.12972,,cite:tomz2002; cite:zellner1962; ft:sur_pl; ft:sur_sg
+APSR,2016,Jurisdiction Size and Local Government Policy Expenditure: Assessing the Effect of Municipal Amalgamation,10.1017/s0003055416000320,,cite:zellner1962; ft:sur_pl; ft:sur_sg
+APSR,2018,Candidate Sexual Orientation Didn't Matter (in the Way You Might Think) in the 2015 UK General Election,10.1017/s0003055418000102,,cite:tomz2002
+APSR,2018,The Countervailing Effects of Competition on Public Goods Provision: When Bargaining Inefficiencies Lead to Bad Outcomes,10.1017/s0003055418000667,,ft:sur_pl; ft:sur_sg
+APSR,2021,The Economic Consequences of Banking Crises: The Role of Central Banks and Optimal Independence,10.1017/s0003055421001325,,ft:sur_pl; ft:sur_sg
+APSR,2022,Preventing Rebel Resurgence after Civil War: A Field Experiment in Security and Justice Provision in Rural Colombia,10.1017/s0003055422000284,,ft:sur_pl; ft:sur_sg
+APSR,2024,Bureaucratic Representation and Gender Mainstreaming in International Organizations: Evidence from the World Bank,10.1017/s0003055424000376,,ft:sur_pl; ft:sur_sg
+JOP,2015,Competing Agendas in Theories of Congress: Assessing Agenda Control Using Counterfactual Data,10.1086/681589,,cite:zellner1962
+JOP,2016,Context and Political Knowledge: Explaining Cross-National Variation in Partisan Left-Right Knowledge,10.1086/686689,,ft:sur_pl; ft:sur_sg
+JOP,2017,Back-Channel Representation: A Study of the Strategic Communication of Senators with the US Department of Labor,10.1086/694395,,cite:zellner1962
+JOP,2018,Quota Shocks: Electoral Gender Quotas and Government Spending Priorities Worldwide,10.1086/697251,,cite:philips2016
+JOP,2019,Groceries for Votes: The Electoral Returns of Vote Buying,10.1086/702945,,cite:zellner1962
+JOP,2019,The Group Basis of Partisan Affective Polarization,10.1086/703069,,ft:sureg
+JOP,2020,Corrigendum,10.1086/707360,,ft:sur_pl; ft:sur_sg
+JOP,2023,Comparative Vote Switching: A New Framework for Studying Dynamic Multiparty Competition,10.1086/726952,,cite:philips2016
+JOP,2024,Replication Data for: Yellin’ at Yellen: Hostile Sexism in the Federal Reserve Congressional Hearings,,doi:10.7910/DVN/N2XICI,"dv:""seemingly unrelated"""
+JOP,2024,Taking Variance Seriously: Visualizing the Statistical and Substantive Significance of ARCH-GARCH Models,10.1086/734275,,cite:philips2016
+JOP,2025,"Gender, Ethnicity, and Intersectionality: Double-Minorities in Asian Cabinets",10.1086/736696,,cite:tomz2002
+JOP,2025,Understanding Resourcing Trade-Offs in International Organizations: Evidence from an Elite Survey Experiment,10.1086/736339,,ft:sur_pl; ft:sur_sg
+PA,2020,Replication data for: An Easy & Accurate Regression Model for Multiparty Electoral Data,,doi:10.7910/DVN/G08D9T,"dv:""seemingly unrelated"""
+PA,2022,"Polls, Context, and Time: A Dynamic Hierarchical Bayesian Forecasting Model for US Senate Elections",10.1017/pan.2021.42,,cite:philips2016; cite:tomz2002
+PA,2024,Normal Mode Copulas for Nonmonotonic Dependence,10.1017/pan.2023.45,,ft:sur_pl; ft:sur_sg

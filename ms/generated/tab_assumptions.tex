@@ -1,0 +1,15 @@
+\begin{tabular}{@{}p{3.0cm}p{4.3cm}p{4.3cm}p{3.0cm}@{}}
+\toprule
+Study & MCAR check (dropped vs.\ kept) & Cross-equation exogeneity ($\hat{\beta}_{\mathrm{OLS,cc}}=\hat{\beta}_{\mathrm{SUR}}$) & Verdict \\
+\midrule
+\raggedright\citet{alexseev2024geosocietal} (\textit{PoP}) & \raggedright 6.5--7.9\% dropped in 2017; Non-Donbas female share $p=0.034$ & \raggedright Vacuous: $\hat{\Sigma}_{M,Y}\equiv 0$ (SUR = OLS on common sample) & Listwise deletion shifts $\hat{\beta}$ \\
+\addlinespace[4pt]
+\raggedright\citet{magni2018candidate} (\textit{APSR}) & \raggedright \textbf{Rejected} (31 seats): \texttt{ylab} $p=0.034$; \texttt{white} $p<0.001$ & \raggedright \textbf{Rejected} (24 slopes): boot.\ $\chi^2_{24}=87.4$, $p<10^{-8}$; $\max|r(X_m,\hat{u}_\ell)|=0.35$ & Both MCAR \& exogeneity fail \\
+\addlinespace[4pt]
+\raggedright\citet{philips2016dynamic} (\textit{AJPS}) & \raggedright No listwise deletion (0\% dropped) & \raggedright Not rejected (4 US EC rates): $\chi^2_4=6.30$, $p=0.178$ & Divisor-$N$ / $z$ SE deflation \\
+\addlinespace[4pt]
+\raggedright\citet{dao2017regional} (\textit{REStat}) & \raggedright \textbf{Rejected}: all 51 dropped rows are recession year 1991 (\texttt{imix2\_i} $p<0.001$) & \raggedright \textbf{Rejected} (Tab.\ 2): \texttt{L2.imix2\_i} $-48\%$ ($z_H=2.97$, $p=0.003$) & Both MCAR \& exogeneity fail \\
+\addlinespace[4pt]
+\raggedright\citet{ryan2017no} (\textit{AJPS}) & \raggedright 1 of 413 dropped (0.2\%) & \raggedright Not rejected (20 issue slopes): $\chi^2_{20}=18.18$, $p=0.576$ & Passes both checks \\
+\bottomrule
+\end{tabular}
