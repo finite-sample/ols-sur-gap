@@ -10,6 +10,7 @@ Writes:
 from pathlib import Path
 
 import matplotlib
+from case_philips_ajps2016 import compare, us_model
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -199,58 +200,7 @@ def load_magni():
     }
 
 
-def load_philips_us():
-    df = pd.read_stata(
-        WORK / "dynamic_pie" / "US_AJPS.dta", convert_categoricals=False
-    ).reset_index(drop=True)
-    ys = ["otherpie", "incstypie", "scsctypie", "interestpie"]
-    for c in ys:
-        df[f"y_{c}"] = np.log(df[c] / df["defensepie"])
-        df[f"D_y_{c}"] = df[f"y_{c}"].diff()
-        df[f"L_y_{c}"] = df[f"y_{c}"].shift(1)
-    xbase = ["aged_dr", "popgrowth", "hostlev", "natunempct", "mood", "pctgdpchange"]
-    for c in xbase:
-        df[f"D_{c}"] = df[c].diff()
-        df[f"L_{c}"] = df[c].shift(1)
-    common_x = (
-        [f"L_{c}" for c in xbase]
-        + [f"D_{c}" for c in xbase]
-        + ["demcongress", "presdem"]
-    )
-    cols = [f"D_y_{y}" for y in ys] + [f"L_y_{y}" for y in ys] + common_x
-    cc = df[cols].dropna()
-    eqs = {
-        y: {
-            "dependent": cc[f"D_y_{y}"],
-            "exog": sm.add_constant(cc[[f"L_y_{y}"] + common_x]),
-        }
-        for y in ys
-    }
-    mod = SUR(eqs)
-    ols = mod.fit(method="ols", cov_type="unadjusted", debiased=True)
-    sur_dfk = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=True)
-    sur_n = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=False)
-    dof = len(cc) - 16
-    tab = pd.DataFrame(
-        {
-            "b_ols": ols.params,
-            "b_sur": sur_n.params,
-            "se_ols": ols.std_errors,
-            "se_sur_dfk": sur_dfk.std_errors,
-            "se_sur_N": sur_n.std_errors,
-            "ratio_dfk": sur_dfk.std_errors / ols.std_errors,
-            "p_ols_t": 2
-            * (1 - stats.t.cdf(np.abs(ols.params / ols.std_errors), df=dof)),
-            "p_sur_dfk_t": 2
-            * (1 - stats.t.cdf(np.abs(sur_dfk.params / sur_dfk.std_errors), df=dof)),
-            "p_sur_N_z": 2
-            * (1 - stats.norm.cdf(np.abs(sur_n.params / sur_n.std_errors))),
-        }
-    )
-    return tab.loc[~tab.index.str.endswith("_const")]
-
-
-def write_philips_flips_table(slopes: pd.DataFrame) -> None:
+def philips_flips(slopes: pd.DataFrame) -> pd.DataFrame:
     flips = slopes.loc[(slopes["p_sur_N_z"] < 0.05) & (slopes["p_sur_dfk_t"] >= 0.05)]
     pretty = {
         "otherpie_L_y_otherpie": r"Other: $L.y_{\text{other}}$",
@@ -259,28 +209,32 @@ def write_philips_flips_table(slopes: pd.DataFrame) -> None:
         "scsctypie_D_mood": r"Social Sec.: $\Delta\text{Mood}$",
         "interestpie_D_aged_dr": r"Interest: $\Delta\text{Aged DR}$",
         "interestpie_D_mood": r"Interest: $\Delta\text{Mood}$",
-        "interestpie_presdem": r"Interest: Dem.\ Pres.",
+        "interestpie_presdem": r"Interest: Dem. Pres.",
     }
+    return flips.rename(index=pretty, errors="raise")
+
+
+def write_philips_flips_table(flips: pd.DataFrame) -> None:
     lines = [
-        r"\begin{tabular}{lrrrrrrr}",
+        r"\begin{tabular}{@{}lrrrrrrr@{}}",
         r"\toprule",
         r"Equation: covariate & $\hat{\beta}_{\mathrm{SUR}}$"
         r" & $\mathrm{SE}_{\mathrm{OLS}}$ & $\mathrm{SE}_{\mathrm{SUR,dfk}}$"
-        r" & $\mathrm{SE}_{\mathrm{SUR},N}$ & Ratio & $p_{\mathrm{dfk},t}$"
-        r" & $p_{N,z}$ \\",
+        r" & $\mathrm{SE}_{\mathrm{SUR},N}$ & $p_{N,z}$ & $p_{\mathrm{dfk},z}$"
+        r" & $p_{\mathrm{dfk},t}$ \\",
         r"\midrule",
     ]
     for idx, r in flips.iterrows():
         lines.append(
-            f"{pretty[idx]} & {r['b_sur']:.4f} & {r['se_ols']:.4f} & "
-            f"{r['se_sur_dfk']:.4f} & {r['se_sur_N']:.4f} & {r['ratio_dfk']:.3f} & "
-            f"{r['p_sur_dfk_t']:.3f} & {r['p_sur_N_z']:.3f} \\\\"
+            f"{idx} & {r['b_sur_N']:.4f} & {r['se_ols']:.4f} & "
+            f"{r['se_sur_dfk']:.4f} & {r['se_sur_N']:.4f} & {r['p_sur_N_z']:.4f} & "
+            f"{r['p_sur_dfk_z']:.4f} & {r['p_sur_dfk_t']:.4f} \\\\"
         )
     lines.extend([r"\bottomrule", r"\end{tabular}"])
     (GEN / "tab_philips_flips.tex").write_text("\n".join(lines) + "\n")
 
 
-def make_figure(magni: pd.DataFrame, philips_slopes: pd.DataFrame) -> None:
+def make_figure(magni: pd.DataFrame, flips: pd.DataFrame) -> None:
     plt.rcParams.update(
         {
             "font.family": "serif",
@@ -330,35 +284,30 @@ def make_figure(magni: pd.DataFrame, philips_slopes: pd.DataFrame) -> None:
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Panel B: Philips et al. (2016) US budget p-value comparison
-    flips = (philips_slopes["p_sur_N_z"] < 0.05) & (
-        philips_slopes["p_sur_dfk_t"] >= 0.05
-    )
-    keep = ~flips
-    ax2.scatter(
-        philips_slopes.loc[keep, "p_sur_N_z"],
-        philips_slopes.loc[keep, "p_sur_dfk_t"],
-        color="#666666",
-        alpha=0.7,
-        s=28,
-        label="Unchanged significance (53 slopes)",
-    )
-    ax2.scatter(
-        philips_slopes.loc[flips, "p_sur_N_z"],
-        philips_slopes.loc[flips, "p_sur_dfk_t"],
-        color="#D55E00",
-        s=46,
-        zorder=4,
-        label="Significant only under default N, z (7 slopes)",
-    )
-    ax2.plot([0, 0.25], [0, 0.25], color="#999999", linestyle=":", linewidth=0.9)
-    ax2.axvline(0.05, color="#444444", linestyle="--", linewidth=0.8)
-    ax2.axhline(0.05, color="#444444", linestyle="--", linewidth=0.8)
-    ax2.set_xlim(-0.005, 0.20)
-    ax2.set_ylim(-0.005, 0.25)
-    ax2.set_xlabel(r"Default $\mathtt{sureg}$ $p$-value (divisor $N$, normal $z$)")
-    ax2.set_ylabel(r"Debiased $\mathtt{sureg, dfk\ small}$ $p$-value ($N-K$, $t_{32}$)")
-    ax2.set_title("B. Degrees-of-freedom deflation (Philips et al. 2016)", loc="left")
+    # Only the raw slopes crossing .05 are shown, in appendix table order.
+    ypos = np.arange(len(flips))
+    ax2.hlines(ypos, flips["p_sur_N_z"], flips["p_sur_dfk_t"], color="#999", lw=1)
+    for name, label, color, marker in [
+        ("p_sur_N_z", r"Divisor 48, $z$", "#555555", "o"),
+        ("p_sur_dfk_z", r"Divisor 32, $z$", "#0072B2", "s"),
+        ("p_sur_dfk_t", r"Divisor 32, $t_{32}$", "#D55E00", "^"),
+    ]:
+        ax2.plot(
+            flips[name],
+            ypos,
+            linestyle="none",
+            marker=marker,
+            markersize=5,
+            color=color,
+            label=label,
+        )
+    ax2.set_yticks(ypos, flips.index, fontsize=8.5)
+    ax2.invert_yaxis()
+    ax2.axvline(0.05, color="#444444", linestyle="--", lw=0.8, zorder=0)
+    ax2.set_xlim(0, 0.12)
+    ax2.set_xticks([0, 0.025, 0.05, 0.075, 0.10], ["0", ".025", ".05", ".075", ".10"])
+    ax2.set_xlabel(r"Two-sided $p$-value for the raw coefficient")
+    ax2.set_title("B. US budget (Philips et al. 2016)", loc="left")
     ax2.legend(
         frameon=False,
         fontsize=8.0,
@@ -395,9 +344,9 @@ def write_assumptions_table(magni_diag: dict) -> None:
         r"Both MCAR \& exogeneity fail \\",
         r"\addlinespace[4pt]",
         r"\raggedright\citet{philips2016dynamic} (\textit{AJPS}) & "
-        r"\raggedright No listwise deletion (0\% dropped) & "
+        r"\raggedright No additional US years lost by stacking & "
         r"\raggedright Not rejected (4 US EC rates): $\chi^2_4=6.30$, $p=0.178$ & "
-        r"Divisor-$N$ / $z$ SE deflation \\",
+        r"US lag SE gains and sensitivity to test conventions \\",
         r"\addlinespace[4pt]",
         r"\raggedright\citet{dao2017regional} (\textit{REStat}) & "
         r"\raggedright \textbf{Rejected}: all 51 dropped rows are"
@@ -422,10 +371,10 @@ def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     write_grunfeld_table()
     magni, magni_diag = load_magni()
-    philips_slopes = load_philips_us()
-    write_philips_flips_table(philips_slopes)
+    flips = philips_flips(compare(us_model()))
+    write_philips_flips_table(flips)
     write_assumptions_table(magni_diag)
-    make_figure(magni, philips_slopes)
+    make_figure(magni, flips)
     print(f"Wrote exhibits to {GEN}")
 
 

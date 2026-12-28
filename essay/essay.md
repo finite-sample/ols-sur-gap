@@ -30,12 +30,18 @@ almost always a degrees-of-freedom convention. Stata's `sureg` divides residual
 sums of squares by $N$ rather than $N - k$ unless you pass `dfk`, and it uses
 normal $z$ critical values unless you pass `small`. That bookkeeping matters in
 published work. In Philips, Rutherford, and Whitten's (2016) US federal budget
-system ($N = 48$, $k = 16$ per equation), omitting `dfk` and `small` shrinks
-every standard error by $\sqrt{32/48} = 0.816$, or 18.4 percent. Out of 60
-published slopes, 20 are significant at the 5 percent level under Stata's
-defaults, whereas only 13 remain significant under `sureg, dfk small`, the exact
-same count as OLS. Five of the seven slopes that flip are common covariates
-where SUR itself adds at most 0.2 percent in true precision.
+system ($N = 48$, $k = 16$ per equation), omitting `dfk` shrinks every standard
+error by 18.4 percent. In our two-sided tests of the 60 raw slopes, 20 have
+$p < 0.05$ under Stata's defaults. Changing the divisor from 48 to 32 leaves
+16. Switching from $z$ to $t_{32}$ leaves 13. OLS yields 13 too, with 12 in
+common. Five of the seven slopes that cross the threshold are common covariates
+whose standard errors fall by at most 0.2 percent when we switch from OLS to
+SUR with the same divisor.
+
+The published table reports short- and long-run effects and specifies one-tailed
+tests. For example, the raw coefficient on lagged GDP growth in the income
+security equation has a two-sided $p$-value of 0.017 under the defaults.
+The long-run effect in Table S4 is 32.354 (SE 19.340), already unstarred.
 
 A less familiar equivalence holds when one equation's regressors are a subset
 of another's. Suppose a demand equation includes an extra variable $x_3$ that a

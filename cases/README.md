@@ -13,7 +13,7 @@ We explicitly separate:
 |---|---|---|---|---|---|---|
 | 1 | Alexseev & Dembitskyi (2024) | *Perspectives on Politics* | Nested recursive mediation (6 mediators on $X$; outcome on all 6 mediators + $X$) | Exact OLS = SUR on common sample ($\max|\Delta b| \le 3.2\times 10^{-14}$), plus silent listwise deletion of 6.5%–7.9% of 2017 survey respondents | **(ii) Sample mismatch + algebraic equivalence** | [`scripts/case_alexseev_pop2024.py`](../scripts/case_alexseev_pop2024.py) |
 | 2 | Magni & Reynolds (2018) | *APSR* | Party-specific candidate traits + common constituency controls | Minor-party missingness (Green Party absent in 31/532 districts) causes `sureg` to drop 5.8% of Labour/LibDem/UKIP districts; half of Labour's 55% attenuation is pure listwise deletion | **(ii) Sample mismatch** (+ modest 2.6%–6.4% genuine SUR SE gain) | [`scripts/case_magni_apsr2018.py`](../scripts/case_magni_apsr2018.py) |
-| 3 | Philips, Rutherford, & Whitten (2016) | *AJPS* | Equation-specific lagged DV + common covariates | Genuine 16%–25% SUR SE gain on US error-correction terms (<0.5% on UK), **but** Stata `sureg`'s default divisor $N=48$ (no `dfk`) shrinks every US SE by $\sqrt{32/48}=0.8165$ (-18.4%), creating 7 of 20 "significant" slopes ($p<0.05$) in Table S4 | **(iv)/(v) Small-sample SE deflation (`dfk` omitted) alongside genuine SUR gain** | [`scripts/case_philips_ajps2016.py`](../scripts/case_philips_ajps2016.py) |
+| 3 | Philips, Rutherford, & Whitten (2016) | *AJPS* | Equation-specific lagged DV + common covariates | US lag SEs fall 16%–25% under SUR. In our two-sided tests, 20 of 60 raw slopes have $p<0.05$ under the defaults, 16 after changing the divisor and 13 after switching to $t_{32}$. | **(iv)/(v) Small-sample inference and SUR precision gains** | [`scripts/case_philips_ajps2016.py`](../scripts/case_philips_ajps2016.py) |
 | 4 | Dao, Furceri, & Loungani (2017) | *REStat* | Identical in Fig. 4; 3 identical + 1 distinct in Table 2 | Fig. 4 SUR = OLS identically ($\max|\Delta b| = 2.6\times 10^{-13}$); Table 2 adds migration equation, dropping 51 state-years (`1071 -> 1020`) and shifting migration impact by -58% (`0.0318 -> 0.0134`); `.do` file also passes invalid `, r cl(id)` options to `sureg` | **(ii)/(iii) Sample mismatch + identical-regressor redundancy + invalid `sureg` options** | [`scripts/case_dao_restat2017.py`](../scripts/case_dao_restat2017.py) |
 | 5 | Ryan (2017) | *AJPS* | Issue-specific regressors across 5 issues | Only 1 respondent dropped (`413 -> 412`), modest residual correlations (0.04–0.22), 1.6%–4.4% SE reduction, negligible coefficient shift, legitimate cross-equation equality constraints | **(v) Checked and fine** | [`scripts/case_ryan_ajps2017.py`](../scripts/case_ryan_ajps2017.py) |
 
@@ -93,21 +93,27 @@ We explicitly separate:
 
 - **Citation**: Philips, Andrew Q., Amanda Rutherford, and Guy D. Whitten. 2016. "Dynamic Pie: A Strategy for Modeling Trade-Offs in Compositional Variables Over Time." *American Journal of Political Science* 60(1): 268–283. Article DOI: `10.1111/ajps.12204`. Replication data: Harvard Dataverse, `doi:10.7910/DVN/MJSMJB`.
 - **Script**: [`scripts/case_philips_ajps2016.py`](../scripts/case_philips_ajps2016.py)
-- **What the paper / SI say (read)**:
-  - Proposes compositional error-correction models estimated by Stata's `sureg` (without `dfk` or `small`), where each equation has its own lagged log-ratio dependent variable $L.y_j$ plus an identical set of common covariates.
-  - Table S4 in `dynamicpie_SI.pdf` (p. 19) reports the 4-equation US federal budget SUR ($N=48$, $K=16$ parameters per equation, $df=32$) with defense as baseline: `otherpie` $\hat\alpha = -0.127^{**} (0.052)$, `incstypie` $\hat\alpha = -0.164^{*} (0.065)$, `scsctypie` $\hat\alpha = -0.235^{**} (0.039)$, `interestpie` $\hat\alpha = -0.241^{**} (0.071)$.
-- **What we ran (reproduced)**:
-  - Re-estimated both the UK party support system ($N=68, K=14$) and the US federal budget system ($N=48, K=16$) under three conventions: (1) OLS (divisor $N-K$, $t_{N-K}$), (2) debiased SUR (`dfk`, divisor $N-K$, $t_{N-K}$), and (3) Stata default `sureg` (divisor $N$, normal $z$).
-  - **Verification against Table S4 & Table S5**: Our `SUR (divisor N)` matches all four published US $\hat\alpha$ coefficients and SEs in Table S4 to 3 decimal places (`-0.1268 (0.0516)`, `-0.1637 (0.0648)`, `-0.2352 (0.0387)`, `-0.2409 (0.0714)`), and matches UK Table S5's sample size ($N=68$) and error-correction rates (`-0.4268`, `-0.7461`) once reindexed on monthly date `ts`.
-  - **Two-application contrast**:
-    - **UK ($N=68, K=14$)**: Cross-equation residual correlation is only $\hat\rho = 0.0958$; genuine debiased SUR SE reduction is **< 0.5%** (`se_ratio_dfk` = `0.9957`–`1.0000`).
-    - **US ($N=48, K=16, df=32$)**: Cross-equation residual correlations are high (`0.440` to `0.771`). On the four equation-specific error-correction rates `L.y_j`, genuine SUR efficiency trims SEs by **16.3%–24.7%** (`se_ratio_dfk` = `0.753`–`0.837`). Across the 56 common-covariate slopes, the median SUR SE reduction is **0.3%** (`se_ratio_dfk = 0.997`), though covariates collinear with `L.y_j` (such as `L.aged_dr`) see drops up to **17.8%** (`0.8225`); for five of the seven slopes that flip significance, genuine SUR SE reduction is **$\le 0.2\%$** (`0.9980`–`1.0000`).
-  - **Small-sample `dfk` SE deflation in Table S4**: Because `sureg` was called without `dfk` or `small`, Stata divides $\hat\Sigma$ by $N=48$ instead of $N-K=32$, shrinking **every** SE by $\sqrt{32/48} = 0.8165$ (**-18.4%**) and using normal $z$ instead of $t_{32}$. Across all 60 slope parameters in the 4 defense-baseline equations:
-    - Significant at $p < 0.05$ under Stata default `sureg` ($N$, $z$, **as published**): **20 / 60**
-    - Significant at $p < 0.05$ under `sureg, dfk small` ($N-K$, $t_{32}$): **13 / 60**
-    - Significant at $p < 0.05$ under equation-by-equation OLS ($N-K$, $t_{32}$): **13 / 60**
 
-| Parameter (US Table S4) | $\hat\beta_{\text{OLS}}$ | $\hat\beta_{\text{SUR}}$ | $\text{SE}_{\text{OLS}}$ | $\text{SE}_{\text{SUR,dfk}}$ | $\text{SE}_{\text{SUR,}N}$ | $p_{\text{OLS},t}$ | $p_{\text{SUR,dfk},t}$ | $p_{\text{SUR,}N,z}$ |
+In each US equation the change in a log spending ratio depends on its own lag, the lagged levels and first differences of six predictors, two political indicators and a constant. The four US ratios use defense as the denominator. Lagging costs 1960, and 2009 lacks `aged_dr`, leaving 48 annual changes (1961–2008) in each equation. The UK comparison uses Labour as the denominator and reindexes on monthly date `ts` before lagging, leaving 68 observations.
+
+**What the supplement reports.** Table S4 (p. 19) reports short- and long-run effects and specifies one-tailed $t$-tests. Excluding constants, the four defense columns contain 3, 4, 4 and 8 starred entries. We use two-sided tests throughout our comparison. The [Stata manual](https://www.stata.com/manuals/rsureg.pdf) describes `dfk` (the divisor) and `small` (the reference distribution). With 16 parameters per equation, changing the divisor from 48 to 32 increases every model-based SUR SE by a factor of $\sqrt{48/32}$. Switching to $t_{32}$ uses the residual degrees of freedom of the first equation. Both steps leave the fitted coefficients unchanged here.
+
+| Our tests with $p<0.05$, excluding constants | Raw slopes (60) | S4 effect scale (60) |
+|---|---:|---:|
+| SUR, divisor 48, $z$ | 20 | 19 |
+| SUR, divisor 32, $z$ | 16 | 16 |
+| SUR, divisor 32, $t_{32}$ | 13 | 13 |
+| OLS, divisor 32, $t_{32}$ | 13 | 14 |
+
+For example, the income security equation has an adjustment rate $\hat\alpha=-0.16370$. The long-run effect of a predictor with lag coefficient $\hat\beta$ is $-\hat\beta/\hat\alpha$. We use the [delta method](https://www.stata.com/manuals/rnlcom.pdf) with gradient $(-1/\hat\alpha,\hat\beta/\hat\alpha^2)$ and the full covariance of $(\hat\beta,\hat\alpha)$. With divisor 48, lagged GDP growth goes from 5.296 (SE 2.226) to 32.354 (SE 19.340), unstarred in S4. Old-age dependency goes from 7.180 (SE 2.915) to 43.862 (SE 14.729, printed 14.723). These are model-based tests without a multiple-testing adjustment.
+
+**Which results match.** The adjustment rates and SEs in the four US equations match S4 to three decimals. In the 60 nonconstant entries, five estimates and three SEs differ when rounded to the displayed precision. The same 19 entries have stars in S4 and two-sided $p<0.05$ with divisor 48 on the effect scale. At 1%, S4 marks the Other adjustment rate with two stars and our two-sided $p$ is 0.0141. The note gives no direction for each test. The replication readme identifies `SI_replication.do` as the table source. We could not verify the star assignment because our copy of the replication files lacks that script. The two UK adjustment rates match S5 at its printed precision ($-0.43$, $-0.75$).
+
+**Precision on the same sample.** In the UK, the residual correlation is 0.0958 and SUR reduces slope SEs by less than 0.5%. In the US, residual correlations range from 0.440 to 0.771. SUR reduces model-based SEs by 16.3%–24.7% on the four adjustment rates and by a median of 0.3% on the 56 common covariates. At divisor 32 with $t_{32}$, OLS and SUR agree on 12 of their 13 significant raw slopes. The lagged old-age dependency coefficient is below 0.05 for income security only under OLS and for interest only under SUR.
+
+**Raw slopes crossing 0.05 between SUR conventions**
+
+| US raw coefficient | $\hat\beta_{\text{OLS}}$ | $\hat\beta_{\text{SUR}}$ | $\text{SE}_{\text{OLS}}$ | $\text{SE}_{\text{SUR,dfk}}$ | $\text{SE}_{\text{SUR,}N}$ | $p_{\text{OLS},t}$ | $p_{\text{SUR,dfk},t}$ | $p_{\text{SUR,}N,z}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `otherpie: L.y_other` | -0.1517 | -0.1268 | 0.0756 | 0.0632 | 0.0516 | 0.0532 | 0.0535 | **0.0141** |
 | `incstypie: L.aged_dr` | 8.3891 | 7.1802 | 3.9090 | 3.5701 | 2.9150 | 0.0395 | 0.0528 | **0.0138** |
@@ -117,8 +123,7 @@ We explicitly separate:
 | `interestpie: D.mood` | -0.0165 | -0.0168 | 0.0092 | 0.0092 | 0.0075 | 0.0817 | 0.0767 | **0.0251** |
 | `interestpie: presdem` | -0.0860 | -0.0857 | 0.0520 | 0.0520 | 0.0425 | 0.1081 | 0.1092 | **0.0436** |
 
-- **Classification**: **(v) Genuine SUR gain on equation-specific lags, WITH (iv)-style small-sample SE overconfidence from omitting `dfk` / `small`** (7 of 20 significant slopes at 5% in Table S4 are artifacts of divisor $N$ vs. $N-K$ and $z$ vs. $t_{32}$).
-- **Confidence**: **High** (exact 3-decimal match to published Table S4 in `dynamicpie_SI.pdf`).
+**Reproduce the comparison.** From the repository root, run `uv run --frozen python scripts/case_philips_ajps2016.py` and `make test`. The script checks the SHA-256 digests of [Dataverse](https://doi.org/10.7910/DVN/MJSMJB) originals 2543071 (US) and 2671082 (UK). For the printed-cell comparison, place the article supplement at `cases/_work/dynamic_pie/dynamicpie_SI.pdf` and install Poppler's `pdftotext` before testing. [The checks](../scripts/test_philips.py) pin the supplement digest and identify the eight cells that differ. Data-dependent tests skip when their inputs are absent.
 
 ---
 
