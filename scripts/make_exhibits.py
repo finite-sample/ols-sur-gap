@@ -326,7 +326,7 @@ def write_assumptions_table(magni_diag: dict) -> None:
     lines = [
         r"\begin{tabular}{@{}p{3.0cm}p{4.3cm}p{4.3cm}p{3.0cm}@{}}",
         r"\toprule",
-        r"Study & MCAR check (dropped vs.\ kept) & Cross-equation exogeneity"
+        r"Study & MCAR check (dropped vs.\ kept) & Coefficient equality"
         r" ($\hat{\beta}_{\mathrm{OLS,cc}}=\hat{\beta}_{\mathrm{SUR}}$)"
         r" & Verdict \\",
         r"\midrule",
@@ -341,7 +341,7 @@ def write_assumptions_table(magni_diag: dict) -> None:
         rf"\raggedright \textbf{{Rejected}} (24 slopes): boot.\ $\chi^2_{{24}}"
         rf"={magni_diag['stat_all']:.1f}$, $p<10^{{-8}}$;"
         rf" $\max|r(X_m,\hat{{u}}_\ell)|={abs(magni_diag['r_lib_gre']):.2f}$ & "
-        r"Both MCAR \& exogeneity fail \\",
+        r"Both nulls rejected \\",
         r"\addlinespace[4pt]",
         r"\raggedright\citet{philips2016dynamic} (\textit{AJPS}) & "
         r"\raggedright No additional US years lost by stacking & "
@@ -353,7 +353,7 @@ def write_assumptions_table(magni_diag: dict) -> None:
         r" recession year 1991 (\texttt{imix2\_i} $p<0.001$) & "
         r"\raggedright \textbf{Rejected} (Tab.\ 2):"
         r" \texttt{L2.imix2\_i} $-48\%$ ($z_H=2.97$, $p=0.003$) & "
-        r"Both MCAR \& exogeneity fail \\",
+        r"Both nulls rejected \\",
         r"\addlinespace[4pt]",
         r"\raggedright\citet{ryan2017no} (\textit{AJPS}) & "
         r"\raggedright MTurk~A: 1/413 (0.2\%); SSI: 37/640 (5.8\%) & "
