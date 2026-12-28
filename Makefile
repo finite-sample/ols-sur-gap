@@ -14,7 +14,10 @@ lint:
 	uv run isort --check-only --profile black scripts
 	uv run flake8 --max-line-length 88 --extend-ignore E203 scripts
 
-ci: lint analysis
+test:
+	uv run python -m unittest discover -s scripts -p 'test_*.py' -v
+
+ci: lint analysis test
 
 ci-docker:
 	docker run --rm -v "$(CURDIR)":/repo -w /repo python:3.14 \

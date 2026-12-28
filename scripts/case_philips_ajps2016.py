@@ -1,15 +1,12 @@
-"""Reproduce Philips, Rutherford, & Whitten (2016, AJPS) SUR vs OLS.
+"""Re-estimate the defense- and Labour-baseline systems in Philips et al. (2016).
 
-Article DOI: 10.1111/ajps.12204
-Dataverse DOI: 10.7910/DVN/MJSMJB
-
-Compares OLS (divisor N-k, t-test), debiased SUR (`dfk`, divisor N-k, t-test),
-and Stata default `sureg` (divisor N, z-test) across both applications in the
-paper: UK party support (Table 2 / Table S5) and US federal budget (Table S4).
+Article 10.1111/ajps.12204, Harvard Dataverse 10.7910/DVN/MJSMJB.
+Our two-sided coefficient tests are distinct from the effects in Tables S4 and S5.
 """
 
+from hashlib import sha256
 from pathlib import Path
-from urllib.request import urlretrieve
+from urllib.request import urlopen
 
 import numpy as np
 import pandas as pd
@@ -22,155 +19,180 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "cases" / "_work" / "dynamic_pie"
 UK_PATH = WORK / "UK_AJPS.dta"
 US_PATH = WORK / "US_AJPS.dta"
-UK_URL = "https://dataverse.harvard.edu/api/access/datafile/2671082?format=original"
-US_URL = "https://dataverse.harvard.edu/api/access/datafile/2543071?format=original"
+INPUTS = {
+    US_PATH: (
+        2543071,
+        "d7055e67eb38abb4a64db86d1c33de983ce5cce253116c8891d1c86eff75937b",
+    ),
+    UK_PATH: (
+        2671082,
+        "dc0edc9f1b98998b688373853cbe607a5506cefe0578a8dc5c29bf33f818639d",
+    ),
+}
+US_OUTCOMES = ["otherpie", "incstypie", "scsctypie", "interestpie"]
+US_PREDICTORS = [
+    "aged_dr",
+    "popgrowth",
+    "hostlev",
+    "natunempct",
+    "mood",
+    "pctgdpchange",
+]
+UK_OUTCOMES = ["Con_Lab", "lDM_Lab"]
+UK_PREDICTORS = [
+    "all_LabLeaderEval_W",
+    "all_ConLeaderEval_W",
+    "all_LDLeaderEval_W",
+    "all_pidW",
+    "all_nat_retW",
+    "all_b_mii_lab_pct",
+]
 
 
-def fetch(path: Path, url: str) -> pd.DataFrame:
+def fetch(path: Path) -> Path:
+    file_id, expected = INPUTS[path]
+    url = f"https://dataverse.harvard.edu/api/access/datafile/{file_id}?format=original"
+    if path.exists():
+        data = path.read_bytes()
+    else:
+        with urlopen(url, timeout=60) as response:
+            data = response.read()
+    if sha256(data).hexdigest() != expected:
+        raise ValueError(f"Unexpected contents for {path.name} (Dataverse {file_id})")
     if not path.exists():
         WORK.mkdir(parents=True, exist_ok=True)
-        urlretrieve(url, path)
-    return pd.read_stata(path, convert_categoricals=False)
+        path.write_bytes(data)
+    return path
 
 
-def run_uk() -> None:
-    if not UK_PATH.exists():
-        WORK.mkdir(parents=True, exist_ok=True)
-        urlretrieve(UK_URL, UK_PATH)
-    # Reindex on Stata monthly date `ts` so two missing months (2005-05, 2006-09)
-    # break D./L. operators exactly as Stata's tsset does (N=68, Table S5).
-    df, _ = pyreadstat.read_dta(str(UK_PATH))
-    df["ts"] = df["ts"].astype(int)
-    df = df.set_index("ts").reindex(range(df["ts"].min(), df["ts"].max() + 1))
-    vars_dl = [
-        "Con_Lab",
-        "lDM_Lab",
-        "all_LabLeaderEval_W",
-        "all_ConLeaderEval_W",
-        "all_LDLeaderEval_W",
-        "all_pidW",
-        "all_nat_retW",
-        "all_b_mii_lab_pct",
-    ]
-    for c in vars_dl:
-        df[f"D_{c}"] = df[c].diff()
-        df[f"L_{c}"] = df[c].shift(1)
-    common_x = [f"{p}_{c}" for c in vars_dl[2:] for p in ("D", "L")]
-    cols = ["D_Con_Lab", "L_Con_Lab", "D_lDM_Lab", "L_lDM_Lab"] + common_x
-    cc = df[cols].dropna()
-    eqs = {
-        "Con_Lab": {
-            "dependent": cc["D_Con_Lab"],
-            "exog": sm.add_constant(cc[["L_Con_Lab"] + common_x]),
-        },
-        "lDM_Lab": {
-            "dependent": cc["D_lDM_Lab"],
-            "exog": sm.add_constant(cc[["L_lDM_Lab"] + common_x]),
-        },
-    }
-    mod = SUR(eqs)
-    ols = mod.fit(method="ols", cov_type="unadjusted", debiased=True)
-    sur_dfk = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=True)
-    sur_n = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=False)
-    rho = sur_n.resids.corr().iloc[0, 1]
-    ratios = sur_dfk.std_errors / ols.std_errors
-    print(f"=== UK Party Support (N={len(cc)}, K=14, rho={rho:.4f}) ===")
-    print(
-        f"Debiased SE ratio (SUR/OLS): min={ratios.min():.4f}, "
-        f"median={ratios.median():.4f}, max={ratios.max():.4f}"
-    )
-    print(
-        f"Stata default divisor-N factor sqrt((N-K)/N)="
-        f"{np.sqrt((len(cc) - 14) / len(cc)):.4f}"
-    )
+def us_model():
+    data = pd.read_stata(fetch(US_PATH), convert_categoricals=False).set_index("year")
+    data = data.astype(float).reindex(range(data.index.min(), data.index.max() + 1))
+    for y in US_OUTCOMES:
+        data[y] = np.log(data[y] / data["defensepie"])
+    return fit(data, US_OUTCOMES, US_PREDICTORS, ["demcongress", "presdem"])
 
 
-def run_us() -> None:
-    df = fetch(US_PATH, US_URL).reset_index(drop=True)
-    ys = ["otherpie", "incstypie", "scsctypie", "interestpie"]
-    for c in ys:
-        df[f"y_{c}"] = np.log(df[c] / df["defensepie"])
-        df[f"D_y_{c}"] = df[f"y_{c}"].diff()
-        df[f"L_y_{c}"] = df[f"y_{c}"].shift(1)
-    xbase = [
-        "aged_dr",
-        "popgrowth",
-        "hostlev",
-        "natunempct",
-        "mood",
-        "pctgdpchange",
-    ]
-    for c in xbase:
-        df[f"D_{c}"] = df[c].diff()
-        df[f"L_{c}"] = df[c].shift(1)
-    common_x = (
-        [f"L_{c}" for c in xbase]
-        + [f"D_{c}" for c in xbase]
-        + ["demcongress", "presdem"]
-    )
-    cols = [f"D_y_{y}" for y in ys] + [f"L_y_{y}" for y in ys] + common_x
-    cc = df[cols].dropna()
+def uk_model():
+    data, _ = pyreadstat.read_dta(str(fetch(UK_PATH)))
+    # Missing months must break both Stata time-series operators, D. and L.
+    data["ts"] = data["ts"].astype(int)
+    data = data.set_index("ts").reindex(range(data["ts"].min(), data["ts"].max() + 1))
+    return fit(data, UK_OUTCOMES, UK_PREDICTORS, [])
+
+
+def fit(data, outcomes, predictors, indicators):
+    for c in outcomes:
+        data[f"D_y_{c}"] = data[c].diff()
+        data[f"L_y_{c}"] = data[c].shift()
+    for c in predictors:
+        data[f"D_{c}"] = data[c].diff()
+        data[f"L_{c}"] = data[c].shift()
+    common = [f"{p}_{x}" for p in ("L", "D") for x in predictors] + indicators
+    cols = [f"{p}_y_{y}" for y in outcomes for p in ("D", "L")] + common
+    cc = data[cols].dropna()
     eqs = {
         y: {
             "dependent": cc[f"D_y_{y}"],
-            "exog": sm.add_constant(cc[[f"L_y_{y}"] + common_x]),
+            "exog": sm.add_constant(cc[[f"L_y_{y}"] + common]),
         }
-        for y in ys
+        for y in outcomes
     }
     mod = SUR(eqs)
     ols = mod.fit(method="ols", cov_type="unadjusted", debiased=True)
     sur_dfk = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=True)
     sur_n = mod.fit(method="gls", cov_type="unadjusted", iterate=False, debiased=False)
+    # sureg, small takes the residual df of the first equation. All have equal K.
+    dof = len(cc) - eqs[outcomes[0]]["exog"].shape[1]
+    return ols, sur_dfk, sur_n, dof
 
-    n_obs, k_par = len(cc), 16
-    dof = n_obs - k_par
-    print(
-        f"\n=== US Federal Budget (N={n_obs}, K={k_par}, dof={dof}, "
-        f"sqrt((N-K)/N)={np.sqrt(dof / n_obs):.4f}) ==="
-    )
-    print("Residual correlation matrix:")
+
+def long_run(beta, alpha, cov):
+    """Effect of a permanent change and delta SE, covariance ordered beta, alpha."""
+    if alpha == 0:
+        raise ValueError("No finite long-run effect with zero adjustment rate")
+    grad = np.array([-1 / alpha, beta / alpha**2])
+    return -beta / alpha, np.sqrt(grad @ cov @ grad)
+
+
+def compare(fits, ratios=None):
+    """Compare slopes or replace lagged predictors with long-run effects."""
+    ols, sur_dfk, sur_n, dof = fits
+    tab = pd.DataFrame(index=sur_n.params.index)
+    for name, fit_result in (("ols", ols), ("sur_dfk", sur_dfk), ("sur_N", sur_n)):
+        estimate = fit_result.params.copy()
+        se = fit_result.std_errors.copy()
+        for beta, alpha in (ratios or {}).items():
+            pair = [beta, alpha]
+            estimate[beta], se[beta] = long_run(
+                estimate[beta], estimate[alpha], fit_result.cov.loc[pair, pair].values
+            )
+        tab[f"b_{name}"] = estimate
+        tab[f"se_{name}"] = se
+        stat = estimate / se
+        if name != "ols":
+            tab[f"p_{name}_z"] = 2 * stats.norm.sf(abs(stat))
+        if name != "sur_N":
+            tab[f"p_{name}_t"] = 2 * stats.t.sf(abs(stat), dof)
+    tab["ratio_dfk"] = tab["se_sur_dfk"] / tab["se_ols"]
+    if ratios:
+        tab = tab.rename(index={key: key.replace("_L_", "_long_") for key in ratios})
+    return tab.loc[~tab.index.str.endswith("_const")]
+
+
+def effects(fits, outcomes, predictors):
+    ratios = {f"{y}_L_{x}": f"{y}_L_y_{y}" for y in outcomes for x in predictors}
+    return compare(fits, ratios)
+
+
+def run_us():
+    fits = us_model()
+    ols, sur_dfk, sur_n, dof = fits
+    slopes = compare(fits)
+    aligned = effects(fits, US_OUTCOMES, US_PREDICTORS)
+    print(f"US federal budget (N={len(sur_n.resids)}, residual df per equation={dof})")
+    print("SUR residual correlations")
     print(sur_n.resids.corr().round(3).to_string())
-
-    p_ols = 2 * (1 - stats.t.cdf(np.abs(ols.params / ols.std_errors), df=dof))
-    p_sur_dfk = 2 * (
-        1 - stats.t.cdf(np.abs(sur_dfk.params / sur_dfk.std_errors), df=dof)
-    )
-    p_sur_n = 2 * (1 - stats.norm.cdf(np.abs(sur_n.params / sur_n.std_errors)))
-    tab = pd.DataFrame(
-        {
-            "b_ols": ols.params,
-            "b_sur": sur_n.params,
-            "se_ols": ols.std_errors,
-            "se_sur_dfk": sur_dfk.std_errors,
-            "se_sur_N": sur_n.std_errors,
-            "ratio_dfk": sur_dfk.std_errors / ols.std_errors,
-            "p_ols_t": p_ols,
-            "p_sur_dfk_t": p_sur_dfk,
-            "p_sur_N_z": p_sur_n,
-        }
-    )
-    slopes = tab.loc[~tab.index.str.endswith("_const")]
-    print(
-        f"\nSlopes significant at p<0.05 (out of {len(slopes)}): "
-        f"Stata default sureg (N, z)={(slopes['p_sur_N_z'] < 0.05).sum()}, "
-        f"sureg dfk (N-K, t)={(slopes['p_sur_dfk_t'] < 0.05).sum()}, "
-        f"OLS (N-K, t)={(slopes['p_ols_t'] < 0.05).sum()}"
-    )
-    ec = [f"{y}_L_y_{y}" for y in ys]
-    print("\nError-correction rates (matches Table S4):")
-    print(tab.loc[ec].round(4).to_string())
+    ec = [f"{y}_L_y_{y}" for y in US_OUTCOMES]
+    print("Error-correction rates")
+    print(slopes.loc[ec].round(4).to_string())
+    delta = (ols.params - sur_dfk.params).loc[ec]
+    variance = (ols.cov - sur_dfk.cov).loc[ec, ec]
+    hausman = delta @ np.linalg.solve(variance, delta)
+    print(f"Hausman chi2(4)={hausman:.2f}, p={stats.chi2.sf(hausman, 4):.3f}")
+    print("Common-covariate SE ratios, SUR dfk / OLS")
+    print(slopes.drop(ec)["ratio_dfk"].agg(["min", "median", "max"]).round(5))
+    tests = ["p_sur_N_z", "p_sur_dfk_z", "p_sur_dfk_t", "p_ols_t"]
+    print("Our two-sided tests below .05, excluding constants")
+    for name, tab in [("Raw coefficients", slopes), ("S4 effect scale", aligned)]:
+        print(name, (tab[tests] < 0.05).sum().to_dict())
     flips = slopes.loc[(slopes["p_sur_N_z"] < 0.05) & (slopes["p_sur_dfk_t"] >= 0.05)]
-    print("\nSlopes significant at 5% ONLY under divisor-N / z-test:")
-    print(flips.round(4).to_string())
-    common_idx = [f"{y}_{x}" for y in ys for x in common_x]
-    c_ratios = tab.loc[common_idx, "ratio_dfk"]
+    print("Raw coefficients crossing .05 between SUR conventions")
+    print(flips.round(5).to_string())
+    print("Raw coefficients crossing .05 between SUR and OLS with the same convention")
     print(
-        f"\nCommon-covariate debiased SE ratios (N={len(c_ratios)}): "
-        f"min={c_ratios.min():.4f}, median={c_ratios.median():.4f}, "
-        f"max={c_ratios.max():.4f} ({(c_ratios < 0.995).sum()} with ratio < 0.995)"
+        slopes.loc[(slopes["p_sur_dfk_t"] < 0.05) != (slopes["p_ols_t"] < 0.05)]
+        .round(5)
+        .to_string()
     )
+    print("US long-run effects, including uncertainty in the adjustment rate")
+    print(aligned.filter(like="_long_", axis=0).round(5).to_string())
+
+
+def run_uk():
+    fits = uk_model()
+    _, _, sur_n, dof = fits
+    rho = sur_n.resids.corr().iloc[0, 1]
+    ratios = compare(fits)["ratio_dfk"]
+    print(
+        f"UK party support (N={len(sur_n.resids)}, residual df per equation={dof}, "
+        f"rho={rho:.4f})"
+    )
+    print(f"SUR dfk / OLS slope SE range {ratios.min():.4f} to {ratios.max():.4f}")
+    print("UK short- and long-run effects and adjustment rates, Labour baseline")
+    print(effects(fits, UK_OUTCOMES, UK_PREDICTORS)["b_sur_N"].round(5).to_string())
 
 
 if __name__ == "__main__":
-    run_uk()
     run_us()
+    run_uk()
