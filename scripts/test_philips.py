@@ -107,7 +107,8 @@ class Budget(unittest.TestCase):
         self.assertIn("One-tailed t-tests", text)
         body = text[text.index("Population") : text.index("Constant")]
         # S4 has 10 comparisons per line. Only the first four share our baseline.
-        rows = [line.split()[-10:][:4] for line in body.splitlines() if line.strip()]
+        # Some Poppler versions put the page number on its own line.
+        rows = [line.split()[-10:][:4] for line in body.splitlines() if "." in line]
         terms = [
             f"{p}_{x}"
             for x in (
@@ -132,20 +133,21 @@ class Budget(unittest.TestCase):
                 for offset, field in enumerate(["b_sur_N", "se_sur_N"]):
                     printed = rows[2 * i + offset][j].strip("()∗")
                     tolerance = 0.5 * 10 ** -len(printed.split(".")[1])
+                    self.assertTrue(np.isfinite(row[field]), (name, field))
                     if abs(float(printed) - row[field]) > tolerance:
-                        differences.append((name, field))
-        # Document exceptions to round-to-nearest rather than demanding exact agreement.
+                        differences.append((name, field, round(row[field], 6)))
+        # Pin the fitted values too, so larger errors in these cells fail.
         self.assertEqual(
             differences,
             [
-                ("scsctypie_D_natunempct", "b_sur_N"),
-                ("scsctypie_D_natunempct", "se_sur_N"),
-                ("scsctypie_D_aged_dr", "b_sur_N"),
-                ("interestpie_D_aged_dr", "se_sur_N"),
-                ("incstypie_long_aged_dr", "se_sur_N"),
-                ("interestpie_long_mood", "b_sur_N"),
-                ("scsctypie_D_pctgdpchange", "b_sur_N"),
-                ("scsctypie_presdem", "b_sur_N"),
+                ("scsctypie_D_natunempct", "b_sur_N", 0.003808),
+                ("scsctypie_D_natunempct", "se_sur_N", 0.021705),
+                ("scsctypie_D_aged_dr", "b_sur_N", -15.727732),
+                ("interestpie_D_aged_dr", "se_sur_N", 23.005348),
+                ("incstypie_long_aged_dr", "se_sur_N", 14.729373),
+                ("interestpie_long_mood", "b_sur_N", -0.110581),
+                ("scsctypie_D_pctgdpchange", "b_sur_N", 0.872879),
+                ("scsctypie_presdem", "b_sur_N", -0.055262),
             ],
         )
 
